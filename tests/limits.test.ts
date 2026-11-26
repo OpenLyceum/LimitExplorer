@@ -65,6 +65,12 @@ describe("epsilon–delta verification", () => {
     expect(counterexample("oscillation", 0, 1.05, 0.001)).toBeNull();
     // ⌊x⌋ near 1: 0 on the left and 1 on the right, so L = 0.5 fails for ε < 0.5.
     expect(counterexample("jump", 0.5, 0.4, 0.001)).not.toBeNull();
+    for (const delta of [0.001, 0.4, 1]) {
+      const witness = counterexample("jump", 0.5, 0.5, delta) ?? 1;
+      expect(Math.abs(witness - 1)).toBeGreaterThan(0);
+      expect(Math.abs(witness - 1)).toBeLessThan(delta);
+      expect(Math.abs(Math.floor(witness) - 0.5)).toBe(0.5);
+    }
     expect(counterexample("jump", 0.5, 0.6, 0.001)).toBeNull();
   });
 

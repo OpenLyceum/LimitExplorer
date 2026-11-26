@@ -1,5 +1,30 @@
 import { expect, test } from "@playwright/test";
 
+test("inverse-square probes keep keyboard focus when the function goes off-scale", async ({ page }) => {
+  await page.goto("/?ea&screens=1");
+  const table = page.getByRole("table", { name: "Values close to a" });
+  await expect(table.getByRole("row")).toHaveCount(6);
+  await page.getByRole("button", { name: /^Function/ }).press("Enter");
+  await page.getByRole("option", { name: /1\/x2/ }).press("Enter");
+  const left = page.getByText("Left graph probe", { exact: true });
+  await left.focus();
+  for (let i = 0; i < 24; i++) {
+    await page.keyboard.press("ArrowRight");
+  }
+  await expect(left).toBeFocused();
+  await expect(page.getByText(/Left probe\s+x = -0\.005\s+f\(x\) = 40,000/)).toBeAttached();
+});
+
+test("the largest-delta challenge exposes its prompt and verdict", async ({ page }) => {
+  await page.goto("/?ea&screens=2");
+  await page.getByRole("button", { name: "New challenge", exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Check", exact: true }).press("Enter");
+  await expect(page.getByRole("article")).toMatchAriaSnapshot(
+    `- paragraph: /find the largest δ that works/
+- paragraph: /Too wide/`,
+  );
+});
+
 test("the approach probes move toward a from their own side", async ({ page }) => {
   await page.goto("/?ea&screens=1");
   // The default function, (x² − 1)/(x − 1), is studied at a = 1; the probes start 0.45 away.

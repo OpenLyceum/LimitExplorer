@@ -1,8 +1,8 @@
 import { Multilink } from "scenerystack/axon";
-import { roundSymmetric, toFixedNumber } from "scenerystack/dot";
+import { Bounds2, roundSymmetric, toFixedNumber } from "scenerystack/dot";
 import { localeProperty } from "scenerystack/joist";
 import { StringUtils } from "scenerystack/phetcommon";
-import { HBox, type Node, VBox } from "scenerystack/scenery";
+import { AlignBox, HBox, type Node, VBox } from "scenerystack/scenery";
 import { StringManager } from "../i18n/StringManager.js";
 import Colors from "../LimitExplorerColors.js";
 import {
@@ -50,6 +50,9 @@ function customFormula(piece: Piece): string {
 
 /** A function value for tables and readouts: plain when moderate, scientific when huge or tiny. */
 function value(y: number | null, undefinedText: string): string {
+  if (y === Infinity || y === -Infinity) {
+    return y < 0 ? "−∞" : "+∞";
+  }
   if (y === null || !Number.isFinite(y)) {
     return undefinedText;
   }
@@ -317,28 +320,38 @@ export class LimitExplorerView extends LessonView {
   /** f at a − 10⁻ᵏ and a + 10⁻ᵏ: the numbers close in on the one-sided limits. */
   private valueTable(model: LimitExplorerModel): Node {
     const strings = StringManager.getInstance().getLessonStrings();
-    const cell = (source: () => string, bold = false) =>
-      text(computed([model.example, model.piece, strings.undefinedStringProperty], source), 13, 70, bold);
-    const columnOf = (side: -1 | 1, which: "x" | "y") =>
-      new VBox({
-        align: "left",
-        spacing: 3,
-        children: [
-          cell(() => (which === "x" ? (side < 0 ? "x → a⁻" : "x → a⁺") : "f(x)"), true),
-          ...TABLE_POWERS.map((k) =>
-            cell(() => {
-              const x = model.entry.a + side * 10 ** -k;
-              return which === "x" ? format(x, k) : value(model.entry.f(x), strings.undefinedStringProperty.value);
-            }),
-          ),
-        ],
-      });
+    const cell = (source: () => string, heading = false) => {
+      const content = computed([model.example, model.piece, strings.undefinedStringProperty], source);
+      const label = text(content, 13, 62, heading);
+      label.tagName = heading ? "th" : "td";
+      label.innerContent = content;
+      if (heading) {
+        label.setPDOMAttribute("scope", "col");
+      }
+      return new AlignBox(label, { alignBounds: new Bounds2(0, 0, 62, label.height), xAlign: "left" });
+    };
+    const makeRow = (children: readonly Node[]) => new HBox({ tagName: "tr", spacing: 8, children: [...children] });
+    const rowAt = (k: number) =>
+      makeRow(
+        ([-1, 1] as const).flatMap((side) => {
+          const x = () => model.entry.a + side * 10 ** -k;
+          return [
+            cell(() => format(x(), k)),
+            cell(() => value(model.entry.f(x()), strings.undefinedStringProperty.value)),
+          ];
+        }),
+      );
     return column(
       text(strings.tableStringProperty, 14, 292, true),
-      new HBox({
-        spacing: 10,
-        align: "top",
-        children: [columnOf(-1, "x"), columnOf(-1, "y"), columnOf(1, "x"), columnOf(1, "y")],
+      new VBox({
+        tagName: "table",
+        accessibleName: strings.tableStringProperty,
+        accessibleNameBehavior: (_node, options, name) => ({ ...options, ariaLabel: name }),
+        spacing: 3,
+        children: [
+          makeRow(["x → a⁻", "f(x⁻)", "x → a⁺", "f(x⁺)"].map((heading) => cell(() => heading, true))),
+          ...TABLE_POWERS.map(rowAt),
+        ],
       }),
     );
   }
@@ -346,26 +359,33 @@ export class LimitExplorerView extends LessonView {
   /** "Largest δ" challenge: new challenge and check buttons, the prompt, and the verdict. */
   private static challengeControls(model: LimitExplorerModel): Node[] {
     const strings = StringManager.getInstance().getLessonStrings();
-    const check = button(strings.checkStringProperty, () => model.checkChallenge());
-    model.challenge.link((challenge) => {
-      check.enabled = challenge !== null;
-    });
     const prompt = computed([model.challenge, strings.challengePromptStringProperty], () =>
       model.challenge.value === null
         ? ""
         : StringUtils.fillIn(strings.challengePromptStringProperty.value, { epsilon: format(model.challenge.value) }),
     );
-    const verdict = computed([model.verdict], () =>
-      model.verdict.value ? strings[`${model.verdict.value}StringProperty`].value : "",
+    const verdict = computed(
+      [model.verdict, strings.correctStringProperty, strings.tooWideStringProperty, strings.tooSmallStringProperty],
+      () => (model.verdict.value ? strings[`${model.verdict.value}StringProperty`].value : ""),
     );
-    return [
-      row(
-        button(strings.newChallengeStringProperty, () => model.newChallenge()),
-        check,
-      ),
-      text(prompt, 14),
-      text(verdict, 14, 298, true),
-    ];
+    const newChallenge = button(strings.newChallengeStringProperty, () => {
+      model.newChallenge();
+      newChallenge.addAccessibleResponse(prompt.value);
+    });
+    const check = button(strings.checkStringProperty, () => {
+      model.checkChallenge();
+      check.addAccessibleResponse(verdict.value);
+    });
+    model.challenge.link((challenge) => {
+      check.enabled = challenge !== null;
+    });
+    const promptText = text(prompt, 14);
+    promptText.tagName = "p";
+    promptText.innerContent = prompt;
+    const verdictText = text(verdict, 14, 298, true);
+    verdictText.tagName = "p";
+    verdictText.innerContent = verdict;
+    return [row(newChallenge, check), promptText, verdictText];
   }
 
   /** The branch grips sit near the outer ends of the branches, clear of the probes and bands. */
@@ -495,7 +515,9 @@ export class LimitExplorerView extends LessonView {
         plot.point(x, y, color);
       }
       for (const [handle, x] of this.handles) {
-        handle.place(plot.plotX(x()), plot.plotY(entry.f(x()) ?? 0));
+        // Keep the horizontal control available when a pole takes the graph off-scale.
+        const y = Math.max(low, Math.min(high, entry.f(x()) ?? 0));
+        handle.place(plot.plotX(x()), plot.plotY(y));
       }
     } else {
       this.placeBandHandles(low, high, horizontal);

@@ -200,7 +200,7 @@ function oscillationCounterexample(limit: number, epsilon: number, delta: number
 const INSIDE = 1 - 1e-9;
 
 /**
- * An x with 0 < |x − a| < δ and |f(x) − L| > ε, or null when none is found. Exact for
+ * An x with 0 < |x − a| < δ and |f(x) − L| ≥ ε, or null when none is found. Exact for
  * sin(1/x) and the student's piecewise-linear function; otherwise found by sampling, which
  * favors the visible witness farthest from a.
  */
@@ -211,6 +211,9 @@ export function counterexample(
   delta: number,
   piece = defaultPiece,
 ): number | null {
+  if (delta <= 0) {
+    return null;
+  }
   if (example === "custom") {
     return customCounterexample(piece, limit, epsilon, delta);
   }
@@ -223,12 +226,17 @@ export function counterexample(
     ...Array.from({ length: LINEAR_SAMPLES - 1 }, (_, i) => (delta * (LINEAR_SAMPLES - 1 - i)) / LINEAR_SAMPLES),
     ...Array.from({ length: GEOMETRIC_SAMPLES }, (_, i) => delta * 10 ** (-(i + 1) / 20)),
   ];
-  const tolerance = 1e-12 * Math.max(1, epsilon, Math.abs(limit));
+  const low = limit - epsilon;
+  const high = limit + epsilon;
   for (const h of distances) {
     for (const side of [-1, 1]) {
       const x = a + side * h;
+      const distance = Math.abs(x - a);
+      if (distance === 0 || distance >= delta) {
+        continue;
+      }
       const y = f(x);
-      if (y !== null && Math.abs(y - limit) - epsilon > tolerance) {
+      if (y !== null && (y <= low || y >= high)) {
         return x;
       }
     }
