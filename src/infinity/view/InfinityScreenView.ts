@@ -72,7 +72,8 @@ export class InfinityScreenView extends LessonView {
     const manager = StringManager.getInstance();
     const lesson = manager.getLessonStrings();
     const strings = manager.getInfinityStrings();
-    const summary = manager.getInfinityA11yStrings().screenSummary;
+    const infinityA11y = manager.getInfinityA11yStrings();
+    const summary = infinityA11y.screenSummary;
     const dependencies = [
       model.example,
       model.direction,
@@ -143,7 +144,14 @@ export class InfinityScreenView extends LessonView {
       label: infinityEntry(example).label,
       name: infinityEntry(example).label.replace(/<sup>(.*?)<\/sup>/g, " to the $1"),
     }));
-    const functionBox = comboBox(model.example, choices, this.listParent, lesson.functionStringProperty, 292);
+    const functionBox = comboBox(
+      model.example,
+      choices,
+      this.listParent,
+      lesson.functionStringProperty,
+      292,
+      infinityA11y.helpText.functionStringProperty,
+    );
     const directionButtons = radioButtons(
       model.direction,
       directions.map((direction: Direction) => ({
@@ -151,11 +159,41 @@ export class InfinityScreenView extends LessonView {
         label: strings[`${direction}StringProperty`],
       })),
       strings.directionStringProperty,
-      { width: 110 },
+      { width: 110, accessibleHelpText: infinityA11y.helpText.directionStringProperty },
     );
-    const windowSlider = slider(strings.windowStringProperty, model.extent, 1, 4, 0, (x) => 10 ** x, 0.25);
-    const targetSlider = slider(lesson.targetStringProperty, model.target, -3, 3, 2, undefined, 0.05);
-    const epsilonSlider = slider(lesson.epsilonStringProperty, model.epsilon, 0.02, 1, 2, undefined, 0.02);
+    const windowSlider = slider(
+      strings.windowStringProperty,
+      model.extent,
+      1,
+      4,
+      0,
+      (x) => 10 ** x,
+      0.25,
+      undefined,
+      infinityA11y.helpText.windowStringProperty,
+    );
+    const targetSlider = slider(
+      lesson.targetStringProperty,
+      model.target,
+      -3,
+      3,
+      2,
+      undefined,
+      0.05,
+      undefined,
+      infinityA11y.helpText.targetStringProperty,
+    );
+    const epsilonSlider = slider(
+      lesson.epsilonStringProperty,
+      model.epsilon,
+      0.02,
+      1,
+      2,
+      undefined,
+      0.02,
+      undefined,
+      infinityA11y.helpText.epsilonStringProperty,
+    );
     model.showBand.link((shown) => {
       targetSlider.visible = shown;
       epsilonSlider.visible = shown;
@@ -165,7 +203,7 @@ export class InfinityScreenView extends LessonView {
       directionButtons,
       windowSlider,
       this.valueTable(model),
-      checkbox(model.showBand, strings.showBandStringProperty, 280),
+      checkbox(model.showBand, strings.showBandStringProperty, 280, infinityA11y.helpText.showBandStringProperty),
       targetSlider,
       epsilonSlider,
     );
@@ -201,6 +239,7 @@ export class InfinityScreenView extends LessonView {
       },
       keyboard: {
         name: strings.probeHandleStringProperty,
+        helpText: infinityA11y.helpText.probeStringProperty,
         direction: "leftRight",
         step: (dx) => {
           model.probe.value = clamp(toFixedNumber(model.probe.value + model.sign * dx * KEY_FRACTION, 4), 0.01, 1);
@@ -216,6 +255,7 @@ export class InfinityScreenView extends LessonView {
       },
       keyboard: {
         name: strings.thresholdHandleStringProperty,
+        helpText: infinityA11y.helpText.thresholdStringProperty,
         direction: "leftRight",
         step: (dx) => {
           model.threshold.value = clamp(toFixedNumber(model.threshold.value + model.sign * dx * KEY_FRACTION, 4), 0, 1);

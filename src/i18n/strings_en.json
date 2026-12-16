@@ -11,6 +11,16 @@
         "playArea": "Graph of f near a, with a probe on each side of a.",
         "controlArea": "Choose a function, zoom, read the table of values, and predict the limit.",
         "interactionHint": "Move the probes toward a from both sides. Predict the limit, then check."
+      },
+      "helpText": {
+        "function": "Choose a function from the library, or pick Build your own to shape a piecewise-linear graph at x = 0.",
+        "zoom": "Zoom in around a on a logarithmic scale to inspect function values closer to the point.",
+        "leftProbe": "Drag along the graph or use Left and Right arrow keys to move the left probe closer to a.",
+        "rightProbe": "Drag along the graph or use Left and Right arrow keys to move the right probe closer to a.",
+        "leftBranch": "Drag vertically or use Up and Down arrow keys to raise or lower the left branch of your custom function.",
+        "rightBranch": "Drag vertically or use Up and Down arrow keys to raise or lower the right branch of your custom function.",
+        "pointValue": "Drag vertically or use Up and Down arrow keys to set the function value f(0) independently of the two branches.",
+        "prediction": "Select your prediction for the limit at a to reveal the verdict and classify any discontinuity."
       }
     },
     "epsilonDelta": {
@@ -18,6 +28,13 @@
         "playArea": "Graph with an open input band around a and an output band around the target L.",
         "controlArea": "Choose a function and set L, ε and δ with the sliders or by dragging on the graph.",
         "interactionHint": "Choose a target L. Can you keep every nearby output within ε of L?"
+      },
+      "helpText": {
+        "target": "Set the candidate limit L at the center of the horizontal output band.",
+        "epsilon": "Set the output tolerance ε defining the vertical half-width of the band around L.",
+        "delta": "Set the open input half-width δ around a; x = a itself is excluded from the test.",
+        "newChallenge": "Start a largest-δ challenge with a new function whose limit exists and a target tolerance ε.",
+        "check": "Test whether your current δ is the largest value that keeps all inputs in the ε-band."
       }
     },
     "infinity": {
@@ -25,6 +42,16 @@
         "playArea": "Graph of f far from the origin, with a probe heading toward the chosen infinity.",
         "controlArea": "Choose a function and a direction, widen the window, read the table, predict the limit, and test an ε–N band.",
         "interactionHint": "Drag the probe outward and widen the window. Does f(x) settle on a number?"
+      },
+      "helpText": {
+        "function": "Choose a function to investigate its long-term behavior as x grows without bound.",
+        "direction": "Choose whether to follow x toward positive infinity or negative infinity.",
+        "window": "Widen the horizontal viewing window on a logarithmic scale from |x| = 10 to 10,000.",
+        "showBand": "Show an ε–N band to test whether |f(x) − L| < ε for every x beyond N, checked out to |x| = 10⁸.",
+        "target": "Set the candidate horizontal asymptote L at the center of the ε–N output band.",
+        "epsilon": "Set the output tolerance ε around L for the ε–N band.",
+        "probe": "Drag horizontally or use Left and Right arrow keys to move the probe outward along the graph.",
+        "threshold": "Drag horizontally or use Left and Right arrow keys to move the starting threshold N of the ε–N band."
       }
     }
   },

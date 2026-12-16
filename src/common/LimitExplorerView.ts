@@ -70,7 +70,9 @@ export class LimitExplorerView extends LessonView {
     const names = manager.getScreenNames();
     const strings = manager.getLessonStrings();
     const approach = model.mode === "approach";
-    const summary = (approach ? manager.getApproachA11yStrings() : manager.getEpsilonDeltaA11yStrings()).screenSummary;
+    const approachA11y = manager.getApproachA11yStrings();
+    const epsilonDeltaA11y = manager.getEpsilonDeltaA11yStrings();
+    const summary = (approach ? approachA11y : epsilonDeltaA11y).screenSummary;
     const dependencies = [
       model.example,
       model.left,
@@ -160,8 +162,25 @@ export class LimitExplorerView extends LessonView {
               .label.replace(/<[^>]+>/g, "")
               .replace(/ {2,}/g, " "),
     }));
-    const functionBox = comboBox(model.example, choices, this.listParent, strings.functionStringProperty, 292);
-    const zoom = slider(strings.zoomStringProperty, model.zoom, 0, 3, 1, (x) => 10 ** x, 0.1);
+    const functionBox = comboBox(
+      model.example,
+      choices,
+      this.listParent,
+      strings.functionStringProperty,
+      292,
+      approachA11y.helpText.functionStringProperty,
+    );
+    const zoom = slider(
+      strings.zoomStringProperty,
+      model.zoom,
+      0,
+      3,
+      1,
+      (x) => 10 ** x,
+      0.1,
+      undefined,
+      approachA11y.helpText.zoomStringProperty,
+    );
     let controls: Node;
     let notes: Node;
     if (approach) {
@@ -174,10 +193,14 @@ export class LimitExplorerView extends LessonView {
       );
       // Each answer is a button: pressing it commits the prediction and reveals the verdict.
       const predictionButtons = limitKinds.map((kind) =>
-        button(strings[`${kind}StringProperty`], () => {
-          model.prediction.value = kind;
-          model.checkPrediction();
-        }),
+        button(
+          strings[`${kind}StringProperty`],
+          () => {
+            model.prediction.value = kind;
+            model.checkPrediction();
+          },
+          approachA11y.helpText.predictionStringProperty,
+        ),
       );
       notes = column(
         row(text(strings.predictionStringProperty, 14, 110, true), ...predictionButtons),
@@ -190,9 +213,39 @@ export class LimitExplorerView extends LessonView {
         functionBox,
         richText(customLine, 15, 292),
         zoom,
-        slider(strings.targetStringProperty, model.target, -TARGET_RANGE, TARGET_RANGE, 2, undefined, 0.05),
-        slider(strings.epsilonStringProperty, model.epsilon, 0.05, 2, 2, undefined, 0.05),
-        slider(strings.deltaStringProperty, model.delta, 0.001, 1, 3, undefined, 0.001),
+        slider(
+          strings.targetStringProperty,
+          model.target,
+          -TARGET_RANGE,
+          TARGET_RANGE,
+          2,
+          undefined,
+          0.05,
+          undefined,
+          epsilonDeltaA11y.helpText.targetStringProperty,
+        ),
+        slider(
+          strings.epsilonStringProperty,
+          model.epsilon,
+          0.05,
+          2,
+          2,
+          undefined,
+          0.05,
+          undefined,
+          epsilonDeltaA11y.helpText.epsilonStringProperty,
+        ),
+        slider(
+          strings.deltaStringProperty,
+          model.delta,
+          0.001,
+          1,
+          3,
+          undefined,
+          0.001,
+          undefined,
+          epsilonDeltaA11y.helpText.deltaStringProperty,
+        ),
         text(
           computed([model.example], () =>
             model.entry.kind === "finite"
@@ -230,6 +283,7 @@ export class LimitExplorerView extends LessonView {
         property: typeof model.left,
         fill: typeof Colors.secondaryColorProperty,
         name: typeof strings.leftProbeHandleStringProperty,
+        helpText: typeof approachA11y.helpText.leftProbeStringProperty,
         outward: -1 | 1,
       ) =>
         plot.handle({
@@ -240,6 +294,7 @@ export class LimitExplorerView extends LessonView {
           },
           keyboard: {
             name,
+            helpText,
             direction: "leftRight",
             step: (dx) => {
               property.value = clamp(toFixedNumber(property.value + outward * dx * 0.02, 4), 0.005, 1);
@@ -249,11 +304,23 @@ export class LimitExplorerView extends LessonView {
         });
       this.handles = [
         [
-          probe(model.left, Colors.secondaryColorProperty, strings.leftProbeHandleStringProperty, -1),
+          probe(
+            model.left,
+            Colors.secondaryColorProperty,
+            strings.leftProbeHandleStringProperty,
+            approachA11y.helpText.leftProbeStringProperty,
+            -1,
+          ),
           () => model.leftX,
         ],
         [
-          probe(model.right, Colors.tertiaryColorProperty, strings.rightProbeHandleStringProperty, 1),
+          probe(
+            model.right,
+            Colors.tertiaryColorProperty,
+            strings.rightProbeHandleStringProperty,
+            approachA11y.helpText.rightProbeStringProperty,
+            1,
+          ),
           () => model.rightX,
         ],
       ];
@@ -292,7 +359,12 @@ export class LimitExplorerView extends LessonView {
     }
 
     // The custom function's parts have no slider, so these grips take the keyboard too.
-    const part = (key: keyof Piece, name: typeof strings.leftBranchStringProperty, readout: () => string) =>
+    const part = (
+      key: keyof Piece,
+      name: typeof strings.leftBranchStringProperty,
+      helpText: typeof approachA11y.helpText.leftBranchStringProperty,
+      readout: () => string,
+    ) =>
       plot.handle({
         fill: key === "point" ? Colors.accentColorProperty : Colors.textColorProperty,
         cursor: "ns-resize",
@@ -304,14 +376,39 @@ export class LimitExplorerView extends LessonView {
         readout,
         keyboard: {
           name,
+          helpText,
           direction: "upDown",
           step: (_dx, dy) => model.shape(key, model.piece.value[key] + dy * PIECE_KEY_STEP),
         },
       });
     this.pieceHandles = [
-      [part("left", strings.leftBranchStringProperty, () => `x → 0⁻ : ${format(model.piece.value.left)}`), "left"],
-      [part("point", strings.pointValueStringProperty, () => `f(0) = ${format(model.piece.value.point)}`), "point"],
-      [part("right", strings.rightBranchStringProperty, () => `x → 0⁺ : ${format(model.piece.value.right)}`), "right"],
+      [
+        part(
+          "left",
+          strings.leftBranchStringProperty,
+          approachA11y.helpText.leftBranchStringProperty,
+          () => `x → 0⁻ : ${format(model.piece.value.left)}`,
+        ),
+        "left",
+      ],
+      [
+        part(
+          "point",
+          strings.pointValueStringProperty,
+          approachA11y.helpText.pointValueStringProperty,
+          () => `f(0) = ${format(model.piece.value.point)}`,
+        ),
+        "point",
+      ],
+      [
+        part(
+          "right",
+          strings.rightBranchStringProperty,
+          approachA11y.helpText.rightBranchStringProperty,
+          () => `x → 0⁺ : ${format(model.piece.value.right)}`,
+        ),
+        "right",
+      ],
     ];
 
     Multilink.multilink([localeProperty, ...dependencies], () => this.draw(model));
@@ -358,7 +455,9 @@ export class LimitExplorerView extends LessonView {
 
   /** "Largest δ" challenge: new challenge and check buttons, the prompt, and the verdict. */
   private static challengeControls(model: LimitExplorerModel): Node[] {
-    const strings = StringManager.getInstance().getLessonStrings();
+    const manager = StringManager.getInstance();
+    const strings = manager.getLessonStrings();
+    const helpText = manager.getEpsilonDeltaA11yStrings().helpText;
     const prompt = computed([model.challenge, strings.challengePromptStringProperty], () =>
       model.challenge.value === null
         ? ""
@@ -368,14 +467,22 @@ export class LimitExplorerView extends LessonView {
       [model.verdict, strings.correctStringProperty, strings.tooWideStringProperty, strings.tooSmallStringProperty],
       () => (model.verdict.value ? strings[`${model.verdict.value}StringProperty`].value : ""),
     );
-    const newChallenge = button(strings.newChallengeStringProperty, () => {
-      model.newChallenge();
-      newChallenge.addAccessibleResponse(prompt.value);
-    });
-    const check = button(strings.checkStringProperty, () => {
-      model.checkChallenge();
-      check.addAccessibleResponse(verdict.value);
-    });
+    const newChallenge = button(
+      strings.newChallengeStringProperty,
+      () => {
+        model.newChallenge();
+        newChallenge.addAccessibleResponse(prompt.value);
+      },
+      helpText.newChallengeStringProperty,
+    );
+    const check = button(
+      strings.checkStringProperty,
+      () => {
+        model.checkChallenge();
+        check.addAccessibleResponse(verdict.value);
+      },
+      helpText.checkStringProperty,
+    );
     model.challenge.link((challenge) => {
       check.enabled = challenge !== null;
     });
