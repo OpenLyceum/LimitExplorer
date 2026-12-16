@@ -43,10 +43,14 @@ const CURVE_SAMPLES = 900;
 // The y-window never reaches past ±Y_CAP: e^x on a window of 10⁴ would otherwise span 10³⁰⁰.
 const Y_CAP = 1e12;
 
-/** A function value for tables and readouts: plain when moderate, scientific when huge or tiny. */
+/**
+ * A function value for tables and readouts: plain when moderate, scientific when huge or tiny.
+ * Doubles cannot hold e^1000, so an overflow is shown as a bound rather than as ∞.
+ */
 function value(y: number): string {
+  // An overflow is a huge number, not ∞: e^1000 is finite, just past what a double holds.
   if (y === Number.POSITIVE_INFINITY || y === Number.NEGATIVE_INFINITY) {
-    return y < 0 ? "−∞" : "+∞";
+    return y < 0 ? "< −1.8e+308" : "> 1.8e+308";
   }
   if (!Number.isFinite(y)) {
     return "—";
