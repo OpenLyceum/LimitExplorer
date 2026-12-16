@@ -1,5 +1,6 @@
 import {
   BasicActionsKeyboardHelpSection,
+  ComboBoxKeyboardHelpSection,
   MoveDraggableItemsKeyboardHelpSection,
   SliderControlsKeyboardHelpSection,
   TwoColumnKeyboardHelpContent,
@@ -16,7 +17,7 @@ export class InfinityKeyboardHelpContent extends TwoColumnKeyboardHelpContent {
         }),
         new SliderControlsKeyboardHelpSection(),
       ],
-      [new BasicActionsKeyboardHelpSection()],
+      [new ComboBoxKeyboardHelpSection(), new BasicActionsKeyboardHelpSection({ withCheckboxContent: true })],
     );
   }
 }

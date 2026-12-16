@@ -92,7 +92,6 @@
     "probeHandle": "Sonde du graphique",
     "table": "Valeurs lointaines",
     "showBand": "Tester une bande ε–N",
-    "threshold": "Début de la bande N",
     "thresholdHandle": "Poignée du début N de la bande",
     "bandNote": "La bande affirme que |f(x) − L| < ε pour tout x au-delà de N.",
     "pass": "Aucun x au-delà de N ne sort de la bande ε (vérifié jusqu’à |x| = 10⁸).",

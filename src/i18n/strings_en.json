@@ -92,7 +92,6 @@
     "probeHandle": "Graph probe",
     "table": "Values far out",
     "showBand": "Test an ε–N band",
-    "threshold": "Band start N",
     "thresholdHandle": "Band start N handle",
     "bandNote": "The band claims |f(x) − L| < ε for every x beyond N.",
     "pass": "No x beyond N leaves the ε-band (checked out to |x| = 10⁸).",
