@@ -2,7 +2,8 @@
   "title": "Explorador de límites",
   "screens": {
     "approach": "Aproximación",
-    "epsilonDelta": "Épsilon–Delta"
+    "epsilonDelta": "Épsilon–Delta",
+    "infinity": "En el infinito"
   },
   "a11y": {
     "approach": {
@@ -17,6 +18,13 @@
         "playArea": "Gráfica con una banda de entrada abierta alrededor de a y una banda de salida alrededor del objetivo L.",
         "controlArea": "Elige una función y ajusta L, ε y δ con los deslizadores o arrastrando sobre la gráfica.",
         "interactionHint": "Elige un objetivo L. ¿Puedes mantener todas las salidas cercanas a menos de ε de L?"
+      }
+    },
+    "infinity": {
+      "screenSummary": {
+        "playArea": "Gráfica de f lejos del origen, con una sonda que avanza hacia el infinito elegido.",
+        "controlArea": "Elige una función y una dirección, amplía la ventana, lee la tabla, predice el límite y prueba una banda ε–N.",
+        "interactionHint": "Arrastra la sonda hacia fuera y amplía la ventana. ¿Se estabiliza f(x) en un número?"
       }
     }
   },
@@ -74,5 +82,26 @@
     "reciprocal": "Discontinuidad infinita",
     "inverseSquare": "Límite infinito",
     "squeeze": "Oscilación acotada"
+  },
+  "infinity": {
+    "direction": "Dirección",
+    "plus": "x → +∞",
+    "minus": "x → −∞",
+    "window": "La ventana llega a |x| =",
+    "probe": "Sonda",
+    "probeHandle": "Sonda de la gráfica",
+    "table": "Valores lejanos",
+    "showBand": "Probar una banda ε–N",
+    "threshold": "Inicio de la banda N",
+    "thresholdHandle": "Control del inicio N de la banda",
+    "bandNote": "La banda afirma que |f(x) − L| < ε para todo x más allá de N.",
+    "pass": "Ningún x más allá de N sale de la banda ε (comprobado hasta |x| = 10⁸).",
+    "fail": "Contraejemplo más allá de N",
+    "failBeyond": "Contraejemplo fuera de la ventana",
+    "finiteAnswer": "f(x) se estabiliza en {{value}}: la recta y = {{value}} es una asíntota horizontal.",
+    "plusInfinityAnswer": "f(x) crece sin límite, así que el límite es +∞.",
+    "minusInfinityAnswer": "f(x) decrece sin límite, así que el límite es −∞.",
+    "oscillatesAnswer": "f(x) sigue oscilando sin estabilizarse, así que el límite no existe.",
+    "finite": "Un número"
   }
 }

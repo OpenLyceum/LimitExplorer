@@ -53,10 +53,22 @@ export const LINEAR_SAMPLES = 400;
 /** Geometric samples toward 0 when searching for an ε–δ counterexample. */
 export const GEOMETRIC_SAMPLES = 160;
 
+/** Even samples between N and the window's edge when searching for an ε–N counterexample. */
+export const INFINITY_LINEAR_SAMPLES = 400;
+
+/** Geometric samples beyond the window's edge when searching for an ε–N counterexample. */
+export const INFINITY_GEOMETRIC_SAMPLES = 200;
+
+/** How far out (|x|) the ε–N search looks past the window. */
+export const BEYOND_WINDOW_LIMIT = 1e8;
+
 LimitExplorerNamespace.register("LimitExplorerConstants", {
   SCREEN_VIEW_MARGIN,
   PANEL_CORNER_RADIUS,
   LAYOUT,
   LINEAR_SAMPLES,
   GEOMETRIC_SAMPLES,
+  INFINITY_LINEAR_SAMPLES,
+  INFINITY_GEOMETRIC_SAMPLES,
+  BEYOND_WINDOW_LIMIT,
 });

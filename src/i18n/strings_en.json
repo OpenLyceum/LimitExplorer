@@ -2,7 +2,8 @@
   "title": "Limit Explorer",
   "screens": {
     "approach": "Approach",
-    "epsilonDelta": "Epsilon–Delta"
+    "epsilonDelta": "Epsilon–Delta",
+    "infinity": "At Infinity"
   },
   "a11y": {
     "approach": {
@@ -17,6 +18,13 @@
         "playArea": "Graph with an open input band around a and an output band around the target L.",
         "controlArea": "Choose a function and set L, ε and δ with the sliders or by dragging on the graph.",
         "interactionHint": "Choose a target L. Can you keep every nearby output within ε of L?"
+      }
+    },
+    "infinity": {
+      "screenSummary": {
+        "playArea": "Graph of f far from the origin, with a probe heading toward the chosen infinity.",
+        "controlArea": "Choose a function and a direction, widen the window, read the table, predict the limit, and test an ε–N band.",
+        "interactionHint": "Drag the probe outward and widen the window. Does f(x) settle on a number?"
       }
     }
   },
@@ -74,5 +82,26 @@
     "reciprocal": "Infinite discontinuity",
     "inverseSquare": "Infinite limit",
     "squeeze": "Squeezed oscillation"
+  },
+  "infinity": {
+    "direction": "Direction",
+    "plus": "x → +∞",
+    "minus": "x → −∞",
+    "window": "Window reaches |x| =",
+    "probe": "Probe",
+    "probeHandle": "Graph probe",
+    "table": "Values far out",
+    "showBand": "Test an ε–N band",
+    "threshold": "Band start N",
+    "thresholdHandle": "Band start N handle",
+    "bandNote": "The band claims |f(x) − L| < ε for every x beyond N.",
+    "pass": "No x beyond N leaves the ε-band (checked out to |x| = 10⁸).",
+    "fail": "Counterexample beyond N",
+    "failBeyond": "Counterexample past the window edge",
+    "finiteAnswer": "f(x) settles on {{value}}: the line y = {{value}} is a horizontal asymptote.",
+    "plusInfinityAnswer": "f(x) grows without bound, so the limit is +∞.",
+    "minusInfinityAnswer": "f(x) falls without bound, so the limit is −∞.",
+    "oscillatesAnswer": "f(x) keeps swinging and never settles, so the limit does not exist.",
+    "finite": "A number"
   }
 }

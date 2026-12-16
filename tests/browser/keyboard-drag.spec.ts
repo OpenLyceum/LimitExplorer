@@ -58,3 +58,38 @@ test("the ε–δ sliders drive the verdict", async ({ page }) => {
   await delta.press("Home");
   await expect(page.getByText(/The inequality holds at every input/)).toBeAttached();
 });
+
+test("at infinity, the prediction, probe and ε–N band respond to the keyboard", async ({ page }) => {
+  await page.goto("/?ea&screens=3");
+  await expect(page.getByRole("table", { name: "Values far out" }).getByRole("row")).toHaveCount(7);
+  await page.getByRole("button", { name: "A number", exact: true }).press("Enter");
+  await expect(
+    page
+      .getByRole("paragraph")
+      .filter({ hasText: /Right\..*horizontal asymptote/ })
+      .first(),
+  ).toBeAttached();
+
+  const probe = page.getByText("Graph probe", { exact: true });
+  await probe.press("ArrowRight");
+  await expect(probe).toBeFocused();
+
+  await page.getByRole("checkbox", { name: "Test an ε–N band" }).press("Space");
+  await expect(
+    page
+      .getByRole("paragraph")
+      .filter({ hasText: /No x beyond N leaves the ε-band/ })
+      .first(),
+  ).toBeAttached();
+  const threshold = page.getByText("Band start N handle", { exact: true });
+  // N starts at 3; below about 1.5, 1/(x² + 1) leaves a band of ε = 0.3.
+  for (let i = 0; i < 20; i++) {
+    await threshold.press("ArrowLeft");
+  }
+  await expect(
+    page
+      .getByRole("paragraph")
+      .filter({ hasText: /Counterexample beyond N/ })
+      .first(),
+  ).toBeAttached();
+});

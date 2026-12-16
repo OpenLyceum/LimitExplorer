@@ -2,12 +2,13 @@
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
-Explore one-sided limits and epsilon–delta bounds at discontinuities.
+Explore one-sided limits and epsilon–delta bounds at discontinuities, and limits at infinity.
 
 ## Features
 
 - Move left and right probes independently through four limits and discontinuities.
 - Test a proposed limit with open epsilon and delta bands and a counterexample.
+- Follow a function toward ±∞ on a widening window, predict its end behaviour, and test an ε–N band checked far past the screen.
 - English, Spanish, and French localization via `StringManager`
 - Default and projector color profiles
 - Progressive Web App (installable, offline-capable)

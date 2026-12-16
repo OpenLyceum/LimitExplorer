@@ -24,6 +24,7 @@ import { Tandem } from "scenerystack/tandem";
 import { ApproachScreen } from "./approach/ApproachScreen.js";
 import { EpsilonDeltaScreen } from "./epsilon-delta/EpsilonDeltaScreen.js";
 import { StringManager } from "./i18n/StringManager.js";
+import { InfinityScreen } from "./infinity/InfinityScreen.js";
 import LimitExplorerColors from "./LimitExplorerColors.js";
 import { LimitExplorerPreferencesModel } from "./preferences/LimitExplorerPreferencesModel.js";
 import { LimitExplorerPreferencesNode } from "./preferences/LimitExplorerPreferencesNode.js";
@@ -43,6 +44,11 @@ onReadyToLaunch(() => {
     new EpsilonDeltaScreen({
       name: stringManager.getScreenNames().epsilonDeltaStringProperty,
       tandem: Tandem.ROOT.createTandem("epsilonDeltaScreen"),
+      backgroundColorProperty: LimitExplorerColors.backgroundColorProperty,
+    }),
+    new InfinityScreen({
+      name: stringManager.getScreenNames().infinityStringProperty,
+      tandem: Tandem.ROOT.createTandem("infinityScreen"),
       backgroundColorProperty: LimitExplorerColors.backgroundColorProperty,
     }),
   ];

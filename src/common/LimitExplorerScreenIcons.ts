@@ -31,3 +31,10 @@ export function createEpsilonDeltaIcon(): ScreenIcon {
     [274, 184],
   ]);
 }
+
+/** A curve levelling off onto a dashed horizontal asymptote. */
+export function createInfinityIcon(): ScreenIcon {
+  return makeIcon("M 70 320 C 150 120 260 112 488 106 M 70 106 L 120 106 M 160 106 L 210 106 M 250 106 L 300 106", [
+    [400, 108],
+  ]);
+}

@@ -2,7 +2,8 @@
   "title": "Explorateur de limites",
   "screens": {
     "approach": "Approche",
-    "epsilonDelta": "Epsilon–Delta"
+    "epsilonDelta": "Epsilon–Delta",
+    "infinity": "À l’infini"
   },
   "a11y": {
     "approach": {
@@ -17,6 +18,13 @@
         "playArea": "Graphe avec une bande d’entrée ouverte autour de a et une bande de sortie autour de la cible L.",
         "controlArea": "Choisissez une fonction et réglez L, ε et δ avec les curseurs ou en faisant glisser sur le graphe.",
         "interactionHint": "Choisissez une cible L. Pouvez-vous garder toutes les sorties proches à moins de ε de L ?"
+      }
+    },
+    "infinity": {
+      "screenSummary": {
+        "playArea": "Graphique de f loin de l’origine, avec une sonde qui part vers l’infini choisi.",
+        "controlArea": "Choisissez une fonction et un sens, élargissez la fenêtre, lisez le tableau, prédisez la limite et testez une bande ε–N.",
+        "interactionHint": "Éloignez la sonde et élargissez la fenêtre. f(x) se stabilise-t-elle sur un nombre ?"
       }
     }
   },
@@ -74,5 +82,26 @@
     "reciprocal": "Discontinuité infinie",
     "inverseSquare": "Limite infinie",
     "squeeze": "Oscillation encadrée"
+  },
+  "infinity": {
+    "direction": "Sens",
+    "plus": "x → +∞",
+    "minus": "x → −∞",
+    "window": "La fenêtre va jusqu’à |x| =",
+    "probe": "Sonde",
+    "probeHandle": "Sonde du graphique",
+    "table": "Valeurs lointaines",
+    "showBand": "Tester une bande ε–N",
+    "threshold": "Début de la bande N",
+    "thresholdHandle": "Poignée du début N de la bande",
+    "bandNote": "La bande affirme que |f(x) − L| < ε pour tout x au-delà de N.",
+    "pass": "Aucun x au-delà de N ne sort de la bande ε (vérifié jusqu’à |x| = 10⁸).",
+    "fail": "Contre-exemple au-delà de N",
+    "failBeyond": "Contre-exemple au-delà de la fenêtre",
+    "finiteAnswer": "f(x) se stabilise sur {{value}} : la droite y = {{value}} est une asymptote horizontale.",
+    "plusInfinityAnswer": "f(x) croît sans borne, donc la limite est +∞.",
+    "minusInfinityAnswer": "f(x) décroît sans borne, donc la limite est −∞.",
+    "oscillatesAnswer": "f(x) continue d’osciller sans se stabiliser, donc la limite n’existe pas.",
+    "finite": "Un nombre"
   }
 }

@@ -12,10 +12,12 @@
 import { ApproachModel } from "../src/approach/model/ApproachModel.js";
 import { LimitExplorerModel } from "../src/common/model/LimitExplorerModel.js";
 import { EpsilonDeltaModel } from "../src/epsilon-delta/model/EpsilonDeltaModel.js";
+import { InfinityModel } from "../src/infinity/model/InfinityModel.js";
 import { describeDisposalLeaks } from "./helpers/memoryLeak.js";
 
 describeDisposalLeaks([
   { name: "LimitExplorerModel", create: () => new LimitExplorerModel("approach") },
   { name: "ApproachModel", create: () => new ApproachModel() },
   { name: "EpsilonDeltaModel", create: () => new EpsilonDeltaModel() },
+  { name: "InfinityModel", create: () => new InfinityModel() },
 ]);

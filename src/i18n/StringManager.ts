@@ -83,10 +83,12 @@ export class StringManager {
   public getScreenNames(): {
     readonly approachStringProperty: ReadOnlyProperty<string>;
     readonly epsilonDeltaStringProperty: ReadOnlyProperty<string>;
+    readonly infinityStringProperty: ReadOnlyProperty<string>;
   } {
     return {
       approachStringProperty: stringProperties.screens.approachStringProperty,
       epsilonDeltaStringProperty: stringProperties.screens.epsilonDeltaStringProperty,
+      infinityStringProperty: stringProperties.screens.infinityStringProperty,
     };
   }
 
@@ -98,6 +100,16 @@ export class StringManager {
   /** Accessibility strings for the Epsilon–Delta screen. */
   public getEpsilonDeltaA11yStrings() {
     return stringProperties.a11y.epsilonDelta;
+  }
+
+  /** Accessibility strings for the At Infinity screen. */
+  public getInfinityA11yStrings() {
+    return stringProperties.a11y.infinity;
+  }
+
+  /** Labels and feedback for the At Infinity screen. */
+  public getInfinityStrings() {
+    return stringProperties.infinity;
   }
 
   /**
