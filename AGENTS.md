@@ -31,7 +31,7 @@ sin(1/x) and the student's function have exact witnesses. Every other function i
 
 ## Compliance carve-outs
 
-- `memory-leak:PlotHandle` — file-private drag handle inside the plot/lesson view; not exported for `describeDisposalLeaks`.
+None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
 
 ## Testing
 
