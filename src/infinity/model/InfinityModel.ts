@@ -122,7 +122,10 @@ export function infinityEntry(example: InfinityExample): InfinityEntry {
   return library[example];
 }
 
-/** The behaviour of an entry at the chosen end. */
+/**
+ * The behaviour of an entry at the chosen end.
+ * @internal Exported for unit tests (`tests/infinity.test.ts`); not part of the application API.
+ */
 export function endOf(entry: InfinityEntry, direction: Direction): End {
   return direction === "plus" ? entry.plus : entry.minus;
 }
@@ -131,6 +134,7 @@ export function endOf(entry: InfinityEntry, direction: Direction): End {
  * An x beyond N (toward the chosen infinity) where |f(x) − L| ≥ ε, or null if none turns up.
  * Inside the window the search is even; beyond it, geometric out to BEYOND_WINDOW_LIMIT, so a
  * band that only looks right on this window is still caught. The nearest witness is returned.
+ * @internal Exported for unit tests (`tests/infinity.test.ts`); not part of the application API.
  */
 export function infinityCounterexample(
   example: InfinityExample,
