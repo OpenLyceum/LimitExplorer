@@ -108,7 +108,8 @@
     "sinc": "Discontinuidad evitable",
     "reciprocal": "Discontinuidad infinita",
     "inverseSquare": "Límite infinito",
-    "squeeze": "Oscilación acotada"
+    "squeeze": "Oscilación acotada",
+    "gateTable": "Predice el límite para ver la tabla de valores."
   },
   "infinity": {
     "direction": "Dirección",

@@ -3,6 +3,9 @@ import { expect, test } from "@playwright/test";
 test("inverse-square probes keep keyboard focus when the function goes off-scale", async ({ page }) => {
   await page.goto("/?ea&screens=1");
   const table = page.getByRole("table", { name: "Values close to a" });
+  // The value table stays hidden until the student commits a prediction.
+  await expect(table).toHaveCount(0);
+  await page.getByRole("button", { name: "A number", exact: true }).press("Enter");
   await expect(table.getByRole("row")).toHaveCount(6);
   await page.getByRole("button", { name: /^Function/ }).press("Enter");
   await page.getByRole("option", { name: /1\/x2/ }).press("Enter");
@@ -61,8 +64,10 @@ test("the ε–δ sliders drive the verdict", async ({ page }) => {
 
 test("at infinity, the prediction, probe and ε–N band respond to the keyboard", async ({ page }) => {
   await page.goto("/?ea&screens=3");
-  await expect(page.getByRole("table", { name: "Values far out" }).getByRole("row")).toHaveCount(7);
+  const table = page.getByRole("table", { name: "Values far out" });
+  await expect(table).toHaveCount(0);
   await page.getByRole("button", { name: "A number", exact: true }).press("Enter");
+  await expect(table.getByRole("row")).toHaveCount(7);
   await expect(
     page
       .getByRole("paragraph")

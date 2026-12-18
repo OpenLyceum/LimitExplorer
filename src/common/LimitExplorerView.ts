@@ -5,6 +5,7 @@ import { StringUtils } from "scenerystack/phetcommon";
 import { AlignBox, HBox, type Node, VBox } from "scenerystack/scenery";
 import { StringManager } from "../i18n/StringManager.js";
 import Colors from "../LimitExplorerColors.js";
+import { GatedNode } from "./GatedNode.js";
 import {
   button,
   type Choice,
@@ -124,8 +125,8 @@ export class LimitExplorerView extends LessonView {
         ? strings.passStringProperty.value
         : `${strings.failStringProperty.value}  ·  ${probeDetails(x)}`;
     });
-    const feedback = computed([model.predictionVerdict, model.example, model.piece], () => {
-      const judged = model.predictionVerdict.value;
+    const feedback = computed([model.prediction.verdictProperty, model.example, model.piece], () => {
+      const judged = model.prediction.verdictProperty.value;
       if (judged === null) {
         return "";
       }
@@ -189,16 +190,13 @@ export class LimitExplorerView extends LessonView {
         richText(customLine, 15, 292),
         zoom,
         text(point, 15, 292, true),
-        this.valueTable(model),
+        new GatedNode(this.valueTable(model), model.prediction.revealedProperty, strings.gateTableStringProperty),
       );
       // Each answer is a button: pressing it commits the prediction and reveals the verdict.
       const predictionButtons = limitKinds.map((kind) =>
         button(
           strings[`${kind}StringProperty`],
-          () => {
-            model.prediction.value = kind;
-            model.checkPrediction();
-          },
+          () => model.prediction.commit(kind),
           approachA11y.helpText.predictionStringProperty,
         ),
       );

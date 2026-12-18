@@ -77,19 +77,17 @@ describe("InfinityModel", () => {
   it("grades predictions and clears them on a new question", () => {
     const model = new InfinityModel();
     model.example.value = "exponential";
-    model.prediction.value = "plusInfinity";
-    model.checkPrediction();
-    expect(model.predictionVerdict.value).toBe("right");
+    model.prediction.commit("plusInfinity");
+    expect(model.prediction.verdictProperty.value).toBe("right");
 
     model.direction.value = "minus";
-    expect(model.prediction.value).toBeNull();
-    expect(model.predictionVerdict.value).toBeNull();
-    model.prediction.value = "minusInfinity";
-    model.checkPrediction();
-    expect(model.predictionVerdict.value).toBe("wrong");
+    expect(model.prediction.choiceProperty.value).toBeNull();
+    expect(model.prediction.verdictProperty.value).toBeNull();
+    model.prediction.commit("minusInfinity");
+    expect(model.prediction.verdictProperty.value).toBe("wrong");
 
     model.example.value = "sine";
-    expect(model.predictionVerdict.value).toBeNull();
+    expect(model.prediction.verdictProperty.value).toBeNull();
     model.dispose();
   });
 

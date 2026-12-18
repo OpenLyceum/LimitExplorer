@@ -1,6 +1,7 @@
-import { BooleanProperty, NumberProperty, Property, StringUnionProperty } from "scenerystack/axon";
+import { BooleanProperty, NumberProperty, StringUnionProperty } from "scenerystack/axon";
 import { Range } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
+import { Prediction } from "../../common/model/Prediction.js";
 import {
   BEYOND_WINDOW_LIMIT,
   INFINITY_GEOMETRIC_SAMPLES,
@@ -167,8 +168,6 @@ export function infinityCounterexample(
   return null;
 }
 
-export type PredictionVerdict = "right" | "wrong";
-
 export class InfinityModel implements TModel {
   public readonly example = new StringUnionProperty<InfinityExample>("rational", { validValues: infinityExamples });
   public readonly direction = new StringUnionProperty<Direction>("plus", { validValues: directions });
@@ -182,8 +181,8 @@ export class InfinityModel implements TModel {
   public readonly epsilon = new NumberProperty(0.3, { range: new Range(0.02, 1) });
   /** N as a fraction of the window: the band claims |f(x) − L| < ε for every x beyond it. */
   public readonly threshold = new NumberProperty(0.3, { range: new Range(0, 1) });
-  public readonly prediction = new Property<InfinityKind | null>(null);
-  public readonly predictionVerdict = new Property<PredictionVerdict | null>(null);
+  /** The student's prediction; the far-out table stays hidden until it is made. A new function or end asks again. */
+  public readonly prediction = new Prediction<InfinityKind>(() => this.end.kind, [this.example, this.direction]);
 
   private readonly properties = [
     this.example,
@@ -195,21 +194,7 @@ export class InfinityModel implements TModel {
     this.epsilon,
     this.threshold,
     this.prediction,
-    this.predictionVerdict,
   ] as const;
-
-  public constructor() {
-    // A new function or end asks a new question.
-    for (const property of [this.example, this.direction] as const) {
-      property.lazyLink(() => {
-        this.prediction.value = null;
-        this.predictionVerdict.value = null;
-      });
-    }
-    this.prediction.lazyLink(() => {
-      this.predictionVerdict.value = null;
-    });
-  }
 
   public get entry(): InfinityEntry {
     return library[this.example.value];
@@ -247,12 +232,6 @@ export class InfinityModel implements TModel {
       this.n,
       this.window,
     );
-  }
-
-  public checkPrediction(): void {
-    if (this.prediction.value !== null) {
-      this.predictionVerdict.value = this.prediction.value === this.end.kind ? "right" : "wrong";
-    }
   }
 
   public reset(): void {

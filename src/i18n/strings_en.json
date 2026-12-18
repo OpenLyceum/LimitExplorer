@@ -108,7 +108,8 @@
     "sinc": "Removable discontinuity",
     "reciprocal": "Infinite discontinuity",
     "inverseSquare": "Infinite limit",
-    "squeeze": "Squeezed oscillation"
+    "squeeze": "Squeezed oscillation",
+    "gateTable": "Predict the limit to see the table of values."
   },
   "infinity": {
     "direction": "Direction",

@@ -108,7 +108,8 @@
     "sinc": "Discontinuité effaçable",
     "reciprocal": "Discontinuité infinie",
     "inverseSquare": "Limite infinie",
-    "squeeze": "Oscillation encadrée"
+    "squeeze": "Oscillation encadrée",
+    "gateTable": "Prédisez la limite pour voir le tableau de valeurs."
   },
   "infinity": {
     "direction": "Sens",

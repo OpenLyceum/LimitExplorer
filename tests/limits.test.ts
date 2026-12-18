@@ -140,16 +140,19 @@ describe("prediction", () => {
   it("judges the predicted kind of limit and resets on a new function", () => {
     const model = new LimitExplorerModel("approach");
     model.example.value = "reciprocal";
-    model.prediction.value = "plusInfinity";
-    model.checkPrediction();
-    expect(model.predictionVerdict.value).toBe("wrong");
-    model.prediction.value = "sidesDiffer";
-    expect(model.predictionVerdict.value).toBeNull();
-    model.checkPrediction();
-    expect(model.predictionVerdict.value).toBe("right");
+    expect(model.prediction.revealedProperty.value).toBe(false);
+    model.prediction.commit("plusInfinity");
+    expect(model.prediction.verdictProperty.value).toBe("wrong");
+    expect(model.prediction.revealedProperty.value).toBe(true);
+    model.prediction.commit("sidesDiffer");
+    expect(model.prediction.verdictProperty.value).toBe("right");
+    model.piece.value = { left: 0, right: 0, point: 1 };
+    expect(model.prediction.revealedProperty.value).toBe(false);
+    model.prediction.commit("finite");
     model.example.value = "squeeze";
-    expect(model.prediction.value).toBeNull();
-    expect(model.predictionVerdict.value).toBeNull();
+    expect(model.prediction.revealedProperty.value).toBe(false);
+    expect(model.prediction.choiceProperty.value).toBeNull();
+    expect(model.prediction.verdictProperty.value).toBeNull();
     model.dispose();
   });
 

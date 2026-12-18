@@ -3,6 +3,7 @@ import { Bounds2, roundSymmetric, toFixedNumber } from "scenerystack/dot";
 import { localeProperty } from "scenerystack/joist";
 import { StringUtils } from "scenerystack/phetcommon";
 import { AlignBox, HBox, type Node, VBox } from "scenerystack/scenery";
+import { GatedNode } from "../../common/GatedNode.js";
 import {
   button,
   type Choice,
@@ -104,8 +105,8 @@ export class InfinityScreenView extends LessonView {
         return `${label}  ·  x = ${value(x)}    f(x) = ${value(f(x))}`;
       },
     );
-    const feedback = computed([model.predictionVerdict, model.example, model.direction], () => {
-      const judged = model.predictionVerdict.value;
+    const feedback = computed([model.prediction.verdictProperty, model.example, model.direction], () => {
+      const judged = model.prediction.verdictProperty.value;
       if (judged === null) {
         return "";
       }
@@ -202,16 +203,15 @@ export class InfinityScreenView extends LessonView {
       functionBox,
       directionButtons,
       windowSlider,
-      this.valueTable(model),
+      new GatedNode(this.valueTable(model), model.prediction.revealedProperty, lesson.gateTableStringProperty),
       checkbox(model.showBand, strings.showBandStringProperty, 280, infinityA11y.helpText.showBandStringProperty),
       targetSlider,
       epsilonSlider,
     );
     const predictionButtons = infinityKinds.map((kind) =>
-      button(kind === "finite" ? strings.finiteStringProperty : lesson[`${kind}StringProperty`], () => {
-        model.prediction.value = kind;
-        model.checkPrediction();
-      }),
+      button(kind === "finite" ? strings.finiteStringProperty : lesson[`${kind}StringProperty`], () =>
+        model.prediction.commit(kind),
+      ),
     );
     const bandNote = computed([model.showBand, strings.bandNoteStringProperty], () =>
       model.showBand.value ? strings.bandNoteStringProperty.value : "",
@@ -295,7 +295,7 @@ export class InfinityScreenView extends LessonView {
       }
     };
 
-    Multilink.multilink([localeProperty, model.predictionVerdict, ...dependencies], () => this.draw(model));
+    Multilink.multilink([localeProperty, model.prediction.verdictProperty, ...dependencies], () => this.draw(model));
   }
 
   /** f at ±10ᵏ: the numbers settle (or not) as x heads out. */
@@ -418,7 +418,7 @@ export class InfinityScreenView extends LessonView {
 
     // Once the prediction is checked, a finite limit is drawn as its horizontal asymptote.
     const { limit } = model.end;
-    if (model.predictionVerdict.value !== null && Number.isFinite(limit)) {
+    if (model.prediction.verdictProperty.value !== null && Number.isFinite(limit)) {
       plot.line(
         [
           [xmin, limit],

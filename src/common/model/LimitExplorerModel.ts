@@ -2,6 +2,7 @@ import { NumberProperty, Property } from "scenerystack/axon";
 import { dotRandom, roundSymmetric } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
 import { GEOMETRIC_SAMPLES, LINEAR_SAMPLES } from "../../LimitExplorerConstants.js";
+import { Prediction } from "./Prediction.js";
 
 export const examples = [
   "continuous",
@@ -245,7 +246,6 @@ export function counterexample(
 }
 
 export type Verdict = "correct" | "tooWide" | "tooSmall";
-export type PredictionVerdict = "right" | "wrong";
 const DELTA_STEP = 0.001;
 
 /**
@@ -283,9 +283,8 @@ export class LimitExplorerModel implements TModel {
   /** The ε of an active "largest δ" challenge, or null. */
   public readonly challenge = new Property<number | null>(null);
   public readonly verdict = new Property<Verdict | null>(null);
-  /** The student's prediction of what kind of limit this is, and whether it was right. */
-  public readonly prediction = new Property<LimitKind | null>(null);
-  public readonly predictionVerdict = new Property<PredictionVerdict | null>(null);
+  /** The student's prediction of what kind of limit this is; the table of values stays hidden until it is made. */
+  public readonly prediction: Prediction<LimitKind>;
   private settingUp = false;
 
   public readonly mode: "approach" | "epsilon-delta";
@@ -305,15 +304,8 @@ export class LimitExplorerModel implements TModel {
     this.delta.lazyLink(() => {
       this.verdict.value = null;
     });
-    // A new function or a new guess needs a new check.
-    for (const property of [this.example, this.piece, this.prediction] as const) {
-      property.lazyLink(() => {
-        this.predictionVerdict.value = null;
-      });
-    }
-    this.example.lazyLink(() => {
-      this.prediction.value = null;
-    });
+    // A new function, or a reshaped one, asks a new question.
+    this.prediction = new Prediction(() => this.entry.kind, [this.example, this.piece]);
   }
 
   /** The current function and its point a. */
@@ -359,13 +351,6 @@ export class LimitExplorerModel implements TModel {
     this.verdict.value = !works ? "tooWide" : delta >= best - DELTA_STEP - 1e-9 ? "correct" : "tooSmall";
   }
 
-  /** Judges the prediction against the kind of limit the function has at a. */
-  public checkPrediction(): void {
-    if (this.prediction.value !== null) {
-      this.predictionVerdict.value = this.prediction.value === this.entry.kind ? "right" : "wrong";
-    }
-  }
-
   public get span(): number {
     return 10 ** -this.zoom.value;
   }
@@ -392,7 +377,6 @@ export class LimitExplorerModel implements TModel {
     this.challenge.reset();
     this.verdict.reset();
     this.prediction.reset();
-    this.predictionVerdict.reset();
   }
 
   public dispose(): void {
@@ -407,6 +391,5 @@ export class LimitExplorerModel implements TModel {
     this.challenge.dispose();
     this.verdict.dispose();
     this.prediction.dispose();
-    this.predictionVerdict.dispose();
   }
 }

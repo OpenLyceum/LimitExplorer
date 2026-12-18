@@ -29,6 +29,12 @@ The functions are x² at 1; (x² − 1)/(x − 1) at 1 (a hole); sin x / x at 0;
 
 sin(1/x) and the student's function have exact witnesses. Every other function is sampled on each side of a: evenly over (0, δ), geometrically toward a, and just inside δ. The search returns the witness farthest from a, so it stays visible. `largestDelta` bisects on whether a witness exists, so the challenge and the check always agree.
 
+## Predict, then reveal
+
+Approach and At Infinity hide the table of values until the student predicts the kind of limit. A new function, end or custom shape asks again. The graph and the probes stay available, because exploring them is the observation step.
+
+`src/common/model/Prediction.ts` (the commitment and its verdict, judged when made; listed properties re-arm it) and `src/common/GatedNode.ts` (hides the evidence, on screen and in the PDOM, behind a dashed placeholder of the same size) are shared by the math sims. Keep the copies identical apart from the Colors import, and copy a fix to every sim that has them.
+
 ## Compliance carve-outs
 
 None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
