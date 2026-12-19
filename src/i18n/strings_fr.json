@@ -5,59 +5,6 @@
     "epsilonDelta": "Epsilon–Delta",
     "infinity": "À l’infini"
   },
-  "a11y": {
-    "approach": {
-      "screenSummary": {
-        "playArea": "Graphe de f près de a, avec une sonde de chaque côté de a.",
-        "controlArea": "Choisissez une fonction, zoomez, lisez le tableau de valeurs et prédisez la limite.",
-        "interactionHint": "Rapprochez les sondes de a des deux côtés. Prédisez la limite, puis vérifiez."
-      },
-      "helpText": {
-        "function": "Choisissez une fonction de la bibliothèque, ou sélectionnez Construisez la vôtre pour façonner une fonction affine par morceaux en x = 0.",
-        "zoom": "Zoomez autour de a sur une échelle logarithmique pour observer les valeurs de la fonction plus près du point.",
-        "leftProbe": "Faites glisser le long du graphe ou utilisez les flèches Gauche et Droite pour rapprocher la sonde gauche de a.",
-        "rightProbe": "Faites glisser le long du graphe ou utilisez les flèches Gauche et Droite pour rapprocher la sonde droite de a.",
-        "leftBranch": "Faites glisser verticalement ou utilisez les flèches Haut et Bas pour déplacer la branche gauche de votre fonction.",
-        "rightBranch": "Faites glisser verticalement ou utilisez les flèches Haut et Bas pour déplacer la branche droite de votre fonction.",
-        "pointValue": "Faites glisser verticalement ou utilisez les flèches Haut et Bas pour régler la valeur f(0) indépendamment des deux branches.",
-        "prediction": "Choisissez votre prédiction pour la limite en a afin de révéler le verdict et le type de discontinuité."
-      }
-    },
-    "epsilonDelta": {
-      "screenSummary": {
-        "playArea": "Graphe avec une bande d’entrée ouverte autour de a et une bande de sortie autour de la cible L.",
-        "controlArea": "Choisissez une fonction et réglez L, ε et δ avec les curseurs ou en faisant glisser sur le graphe.",
-        "interactionHint": "Choisissez une cible L. Pouvez-vous garder toutes les sorties proches à moins de ε de L ?"
-      },
-      "helpText": {
-        "target": "Réglez la limite candidate L au centre de la bande horizontale de sortie.",
-        "epsilon": "Réglez la tolérance de sortie ε qui définit la demi-hauteur de la bande autour de L.",
-        "delta": "Réglez la demi-largeur d’entrée δ autour de a ; le point x = a lui-même est exclu du test.",
-        "newChallenge": "Lancez un défi du plus grand δ avec une nouvelle fonction ayant une limite et une tolérance ε imposée.",
-        "check": "Vérifiez si votre valeur actuelle de δ est la plus grande qui maintienne toutes les sorties dans la bande ε."
-      }
-    },
-    "infinity": {
-      "screenSummary": {
-        "playArea": "Graphique de f loin de l’origine, avec une sonde qui part vers l’infini choisi.",
-        "controlArea": "Choisissez une fonction et un sens, élargissez la fenêtre, lisez le tableau, prédisez la limite et testez une bande ε–N.",
-        "interactionHint": "Éloignez la sonde et élargissez la fenêtre. f(x) se stabilise-t-elle sur un nombre ?"
-      },
-      "helpText": {
-        "function": "Choisissez une fonction pour étudier son comportement lorsque x grandit sans borne.",
-        "direction": "Choisissez si x tend vers plus l’infini ou vers moins l’infini.",
-        "window": "Élargissez la fenêtre horizontale sur une échelle logarithmique de |x| = 10 à 10 000.",
-        "showBand": "Affichez une bande ε–N pour tester si |f(x) − L| < ε pour tout x au-delà de N, vérifié jusqu’à |x| = 10⁸.",
-        "target": "Réglez l’asymptote horizontale candidate L au centre de la bande de sortie ε–N.",
-        "epsilon": "Réglez la tolérance de sortie ε autour de L pour la bande ε–N.",
-        "probe": "Faites glisser horizontalement ou utilisez les flèches Gauche et Droite pour déplacer la sonde vers l’extérieur du graphe.",
-        "threshold": "Faites glisser horizontalement ou utilisez les flèches Gauche et Droite pour déplacer le seuil N où commence la bande ε–N."
-      }
-    }
-  },
-  "preferences": {
-    "title": "Simulation"
-  },
   "lesson": {
     "continuous": "Continue",
     "removable": "Discontinuité effaçable",
@@ -130,5 +77,58 @@
     "minusInfinityAnswer": "f(x) décroît sans borne, donc la limite est −∞.",
     "oscillatesAnswer": "f(x) continue d’osciller sans se stabiliser, donc la limite n’existe pas.",
     "finite": "Un nombre"
+  },
+  "a11y": {
+    "approach": {
+      "screenSummary": {
+        "playArea": "Graphe de f près de a, avec une sonde de chaque côté de a.",
+        "controlArea": "Choisissez une fonction, zoomez, lisez le tableau de valeurs et prédisez la limite.",
+        "interactionHint": "Rapprochez les sondes de a des deux côtés. Prédisez la limite, puis vérifiez."
+      },
+      "helpText": {
+        "function": "Choisissez une fonction de la bibliothèque, ou sélectionnez Construisez la vôtre pour façonner une fonction affine par morceaux en x = 0.",
+        "zoom": "Zoomez autour de a sur une échelle logarithmique pour observer les valeurs de la fonction plus près du point.",
+        "leftProbe": "Faites glisser le long du graphe ou utilisez les flèches Gauche et Droite pour rapprocher la sonde gauche de a.",
+        "rightProbe": "Faites glisser le long du graphe ou utilisez les flèches Gauche et Droite pour rapprocher la sonde droite de a.",
+        "leftBranch": "Faites glisser verticalement ou utilisez les flèches Haut et Bas pour déplacer la branche gauche de votre fonction.",
+        "rightBranch": "Faites glisser verticalement ou utilisez les flèches Haut et Bas pour déplacer la branche droite de votre fonction.",
+        "pointValue": "Faites glisser verticalement ou utilisez les flèches Haut et Bas pour régler la valeur f(0) indépendamment des deux branches.",
+        "prediction": "Choisissez votre prédiction pour la limite en a afin de révéler le verdict et le type de discontinuité."
+      }
+    },
+    "epsilonDelta": {
+      "screenSummary": {
+        "playArea": "Graphe avec une bande d’entrée ouverte autour de a et une bande de sortie autour de la cible L.",
+        "controlArea": "Choisissez une fonction et réglez L, ε et δ avec les curseurs ou en faisant glisser sur le graphe.",
+        "interactionHint": "Choisissez une cible L. Pouvez-vous garder toutes les sorties proches à moins de ε de L ?"
+      },
+      "helpText": {
+        "target": "Réglez la limite candidate L au centre de la bande horizontale de sortie.",
+        "epsilon": "Réglez la tolérance de sortie ε qui définit la demi-hauteur de la bande autour de L.",
+        "delta": "Réglez la demi-largeur d’entrée δ autour de a ; le point x = a lui-même est exclu du test.",
+        "newChallenge": "Lancez un défi du plus grand δ avec une nouvelle fonction ayant une limite et une tolérance ε imposée.",
+        "check": "Vérifiez si votre valeur actuelle de δ est la plus grande qui maintienne toutes les sorties dans la bande ε."
+      }
+    },
+    "infinity": {
+      "screenSummary": {
+        "playArea": "Graphique de f loin de l’origine, avec une sonde qui part vers l’infini choisi.",
+        "controlArea": "Choisissez une fonction et un sens, élargissez la fenêtre, lisez le tableau, prédisez la limite et testez une bande ε–N.",
+        "interactionHint": "Éloignez la sonde et élargissez la fenêtre. f(x) se stabilise-t-elle sur un nombre ?"
+      },
+      "helpText": {
+        "function": "Choisissez une fonction pour étudier son comportement lorsque x grandit sans borne.",
+        "direction": "Choisissez si x tend vers plus l’infini ou vers moins l’infini.",
+        "window": "Élargissez la fenêtre horizontale sur une échelle logarithmique de |x| = 10 à 10 000.",
+        "showBand": "Affichez une bande ε–N pour tester si |f(x) − L| < ε pour tout x au-delà de N, vérifié jusqu’à |x| = 10⁸.",
+        "target": "Réglez l’asymptote horizontale candidate L au centre de la bande de sortie ε–N.",
+        "epsilon": "Réglez la tolérance de sortie ε autour de L pour la bande ε–N.",
+        "probe": "Faites glisser horizontalement ou utilisez les flèches Gauche et Droite pour déplacer la sonde vers l’extérieur du graphe.",
+        "threshold": "Faites glisser horizontalement ou utilisez les flèches Gauche et Droite pour déplacer le seuil N où commence la bande ε–N."
+      }
+    }
+  },
+  "preferences": {
+    "title": "Simulation"
   }
 }

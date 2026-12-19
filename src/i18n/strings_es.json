@@ -5,59 +5,6 @@
     "epsilonDelta": "Épsilon–Delta",
     "infinity": "En el infinito"
   },
-  "a11y": {
-    "approach": {
-      "screenSummary": {
-        "playArea": "Gráfica de f cerca de a, con una sonda a cada lado de a.",
-        "controlArea": "Elige una función, haz zoom, lee la tabla de valores y predice el límite.",
-        "interactionHint": "Acerca las sondas a a desde ambos lados. Predice el límite y luego comprueba."
-      },
-      "helpText": {
-        "function": "Elige una función de la biblioteca o selecciona Construye la tuya para moldear una función lineal a trozos en x = 0.",
-        "zoom": "Acerca la vista alrededor de a en una escala logarítmica para examinar los valores de la función más cerca del punto.",
-        "leftProbe": "Arrastra sobre la gráfica o usa las flechas Izquierda y Derecha para acercar la sonda izquierda a a.",
-        "rightProbe": "Arrastra sobre la gráfica o usa las flechas Izquierda y Derecha para acercar la sonda derecha a a.",
-        "leftBranch": "Arrastra verticalmente o usa las flechas Arriba y Abajo para subir o bajar la rama izquierda de tu función.",
-        "rightBranch": "Arrastra verticalmente o usa las flechas Arriba y Abajo para subir o bajar la rama derecha de tu función.",
-        "pointValue": "Arrastra verticalmente o usa las flechas Arriba y Abajo para fijar el valor f(0) con independencia de las dos ramas.",
-        "prediction": "Selecciona tu predicción del límite en a para revelar el veredicto y clasificar la discontinuidad."
-      }
-    },
-    "epsilonDelta": {
-      "screenSummary": {
-        "playArea": "Gráfica con una banda de entrada abierta alrededor de a y una banda de salida alrededor del objetivo L.",
-        "controlArea": "Elige una función y ajusta L, ε y δ con los deslizadores o arrastrando sobre la gráfica.",
-        "interactionHint": "Elige un objetivo L. ¿Puedes mantener todas las salidas cercanas a menos de ε de L?"
-      },
-      "helpText": {
-        "target": "Fija el límite candidato L en el centro de la banda horizontal de salida.",
-        "epsilon": "Fija la tolerancia de salida ε que define la semianchura vertical de la banda alrededor de L.",
-        "delta": "Fija la semianchura abierta de entrada δ alrededor de a; el propio x = a queda excluido de la prueba.",
-        "newChallenge": "Inicia un reto del mayor δ con una nueva función cuyo límite existe y una tolerancia ε fijada.",
-        "check": "Comprueba si tu δ actual es el mayor valor que mantiene todas las salidas dentro de la banda ε."
-      }
-    },
-    "infinity": {
-      "screenSummary": {
-        "playArea": "Gráfica de f lejos del origen, con una sonda que avanza hacia el infinito elegido.",
-        "controlArea": "Elige una función y una dirección, amplía la ventana, lee la tabla, predice el límite y prueba una banda ε–N.",
-        "interactionHint": "Arrastra la sonda hacia fuera y amplía la ventana. ¿Se estabiliza f(x) en un número?"
-      },
-      "helpText": {
-        "function": "Elige una función para investigar su comportamiento a largo plazo cuando x crece sin cota.",
-        "direction": "Elige si x tiende hacia más infinito o hacia menos infinito.",
-        "window": "Amplía la ventana horizontal en una escala logarítmica desde |x| = 10 hasta 10 000.",
-        "showBand": "Muestra una banda ε–N para comprobar si |f(x) − L| < ε para todo x más allá de N, verificado hasta |x| = 10⁸.",
-        "target": "Fija la asíntota horizontal candidata L en el centro de la banda de salida ε–N.",
-        "epsilon": "Fija la tolerancia de salida ε alrededor de L para la banda ε–N.",
-        "probe": "Arrastra horizontalmente o usa las flechas Izquierda y Derecha para mover la sonda hacia fuera sobre la gráfica.",
-        "threshold": "Arrastra horizontalmente o usa las flechas Izquierda y Derecha para mover el umbral inicial N de la banda ε–N."
-      }
-    }
-  },
-  "preferences": {
-    "title": "Simulación"
-  },
   "lesson": {
     "continuous": "Continua",
     "removable": "Discontinuidad evitable",
@@ -130,5 +77,58 @@
     "minusInfinityAnswer": "f(x) decrece sin límite, así que el límite es −∞.",
     "oscillatesAnswer": "f(x) sigue oscilando sin estabilizarse, así que el límite no existe.",
     "finite": "Un número"
+  },
+  "a11y": {
+    "approach": {
+      "screenSummary": {
+        "playArea": "Gráfica de f cerca de a, con una sonda a cada lado de a.",
+        "controlArea": "Elige una función, haz zoom, lee la tabla de valores y predice el límite.",
+        "interactionHint": "Acerca las sondas a a desde ambos lados. Predice el límite y luego comprueba."
+      },
+      "helpText": {
+        "function": "Elige una función de la biblioteca o selecciona Construye la tuya para moldear una función lineal a trozos en x = 0.",
+        "zoom": "Acerca la vista alrededor de a en una escala logarítmica para examinar los valores de la función más cerca del punto.",
+        "leftProbe": "Arrastra sobre la gráfica o usa las flechas Izquierda y Derecha para acercar la sonda izquierda a a.",
+        "rightProbe": "Arrastra sobre la gráfica o usa las flechas Izquierda y Derecha para acercar la sonda derecha a a.",
+        "leftBranch": "Arrastra verticalmente o usa las flechas Arriba y Abajo para subir o bajar la rama izquierda de tu función.",
+        "rightBranch": "Arrastra verticalmente o usa las flechas Arriba y Abajo para subir o bajar la rama derecha de tu función.",
+        "pointValue": "Arrastra verticalmente o usa las flechas Arriba y Abajo para fijar el valor f(0) con independencia de las dos ramas.",
+        "prediction": "Selecciona tu predicción del límite en a para revelar el veredicto y clasificar la discontinuidad."
+      }
+    },
+    "epsilonDelta": {
+      "screenSummary": {
+        "playArea": "Gráfica con una banda de entrada abierta alrededor de a y una banda de salida alrededor del objetivo L.",
+        "controlArea": "Elige una función y ajusta L, ε y δ con los deslizadores o arrastrando sobre la gráfica.",
+        "interactionHint": "Elige un objetivo L. ¿Puedes mantener todas las salidas cercanas a menos de ε de L?"
+      },
+      "helpText": {
+        "target": "Fija el límite candidato L en el centro de la banda horizontal de salida.",
+        "epsilon": "Fija la tolerancia de salida ε que define la semianchura vertical de la banda alrededor de L.",
+        "delta": "Fija la semianchura abierta de entrada δ alrededor de a; el propio x = a queda excluido de la prueba.",
+        "newChallenge": "Inicia un reto del mayor δ con una nueva función cuyo límite existe y una tolerancia ε fijada.",
+        "check": "Comprueba si tu δ actual es el mayor valor que mantiene todas las salidas dentro de la banda ε."
+      }
+    },
+    "infinity": {
+      "screenSummary": {
+        "playArea": "Gráfica de f lejos del origen, con una sonda que avanza hacia el infinito elegido.",
+        "controlArea": "Elige una función y una dirección, amplía la ventana, lee la tabla, predice el límite y prueba una banda ε–N.",
+        "interactionHint": "Arrastra la sonda hacia fuera y amplía la ventana. ¿Se estabiliza f(x) en un número?"
+      },
+      "helpText": {
+        "function": "Elige una función para investigar su comportamiento a largo plazo cuando x crece sin cota.",
+        "direction": "Elige si x tiende hacia más infinito o hacia menos infinito.",
+        "window": "Amplía la ventana horizontal en una escala logarítmica desde |x| = 10 hasta 10 000.",
+        "showBand": "Muestra una banda ε–N para comprobar si |f(x) − L| < ε para todo x más allá de N, verificado hasta |x| = 10⁸.",
+        "target": "Fija la asíntota horizontal candidata L en el centro de la banda de salida ε–N.",
+        "epsilon": "Fija la tolerancia de salida ε alrededor de L para la banda ε–N.",
+        "probe": "Arrastra horizontalmente o usa las flechas Izquierda y Derecha para mover la sonda hacia fuera sobre la gráfica.",
+        "threshold": "Arrastra horizontalmente o usa las flechas Izquierda y Derecha para mover el umbral inicial N de la banda ε–N."
+      }
+    }
+  },
+  "preferences": {
+    "title": "Simulación"
   }
 }
