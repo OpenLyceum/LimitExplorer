@@ -14,6 +14,7 @@ import { StringProperty } from "scenerystack/axon";
 import { Tandem } from "scenerystack/tandem";
 import { ApproachScreen } from "../../src/approach/ApproachScreen.js";
 import { EpsilonDeltaScreen } from "../../src/epsilon-delta/EpsilonDeltaScreen.js";
+import { InfinityScreen } from "../../src/infinity/InfinityScreen.js";
 import LimitExplorerColors from "../../src/LimitExplorerColors.js";
 import { describeHeadlessSoak } from "../helpers/headlessSoak.js";
 
@@ -21,6 +22,7 @@ describeHeadlessSoak({
   screens: () => [
     new ApproachScreen({ name: new StringProperty("Approach"), tandem: Tandem.OPT_OUT }),
     new EpsilonDeltaScreen({ name: new StringProperty("Epsilon–Delta"), tandem: Tandem.OPT_OUT }),
+    new InfinityScreen({ name: new StringProperty("Infinity"), tandem: Tandem.OPT_OUT }),
   ],
   tracked: () => ({ LimitExplorerColors }),
 });
