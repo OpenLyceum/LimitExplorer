@@ -9,13 +9,24 @@
  * tests below using forceGC().
  */
 
-import { StringProperty } from "scenerystack/axon";
+import { BooleanProperty, StringProperty } from "scenerystack/axon";
+import { Rectangle } from "scenerystack/scenery";
+import { describe, it } from "vitest";
 import { ApproachModel } from "../src/approach/model/ApproachModel.js";
+import { GatedNode } from "../src/common/GatedNode.js";
 import { Plot } from "../src/common/LessonView.js";
 import { LimitExplorerModel } from "../src/common/model/LimitExplorerModel.js";
+import { Prediction } from "../src/common/model/Prediction.js";
 import { EpsilonDeltaModel } from "../src/epsilon-delta/model/EpsilonDeltaModel.js";
 import { InfinityModel } from "../src/infinity/model/InfinityModel.js";
-import { describeDisposalLeaks } from "./helpers/memoryLeak.js";
+import LimitExplorerColors from "../src/LimitExplorerColors.js";
+import { describeDisposalLeaks, expectNoListenerGrowth } from "./helpers/memoryLeak.js";
+
+/** Outlive every Prediction / GatedNode instance, as scene and localized Properties do in the sim. */
+const predictionRearmProperty = new BooleanProperty(false);
+const gatedRevealedProperty = new BooleanProperty(false);
+const gatedMessageProperty = new StringProperty("Commit to a prediction first.");
+const gatedEvidenceNode = new Rectangle(0, 0, 120, 40);
 
 describeDisposalLeaks([
   { name: "LimitExplorerModel", create: () => new LimitExplorerModel("approach") },
@@ -32,4 +43,31 @@ describeDisposalLeaks([
         keyboard: { name: new StringProperty("handle"), step: () => undefined },
       }),
   },
+  {
+    name: "Prediction",
+    create: () => new Prediction(() => "exists", [predictionRearmProperty]),
+    keepAlive: () => [predictionRearmProperty],
+  },
+  {
+    name: "GatedNode",
+    create: () => new GatedNode(gatedEvidenceNode, gatedRevealedProperty, gatedMessageProperty),
+    keepAlive: () => [gatedEvidenceNode, gatedRevealedProperty, gatedMessageProperty],
+  },
 ]);
+
+describe("GatedNode listener cleanup", () => {
+  it("disposes internal placeholder, label, and border listeners on shared Properties", async () => {
+    await expectNoListenerGrowth(
+      [
+        gatedRevealedProperty,
+        gatedMessageProperty,
+        LimitExplorerColors.textColorProperty,
+        gatedEvidenceNode.boundsProperty,
+      ],
+      () => {
+        const node = new GatedNode(gatedEvidenceNode, gatedRevealedProperty, gatedMessageProperty);
+        node.dispose();
+      },
+    );
+  });
+});
