@@ -1,66 +1,49 @@
-# Implementation Notes — Limit Explorer
+# Limit Explorer — Implementation Notes
 
-## Architecture & File Map
+How the code is organised and why. The functions, ranges and defaults are in [model.md](model.md).
 
-The simulation follows the standard SceneryStack bootstrap chain (`src/main.ts` imports `src/brand.ts` → `src/splash.ts` → `src/assert.ts` → `src/init.ts` first) and registers three screens:
+## Architecture
 
-| Screen package | Model | View | Keyboard help |
+| Folder | Screen | Model | View |
 |---|---|---|---|
-| `src/approach/` | `ApproachModel.ts` | `ApproachScreenView.ts` | `ApproachKeyboardHelpContent.ts` |
-| `src/epsilon-delta/` | `EpsilonDeltaModel.ts` | `EpsilonDeltaScreenView.ts` | `EpsilonDeltaKeyboardHelpContent.ts` |
-| `src/infinity/` | `InfinityModel.ts` | `InfinityScreenView.ts` | `InfinityKeyboardHelpContent.ts` |
+| `src/approach/` | Approach | `ApproachModel` (= `LimitExplorerModel("approach")`) | `ApproachScreenView` → `LimitExplorerView` |
+| `src/epsilon-delta/` | Epsilon–Delta | `EpsilonDeltaModel` (= `LimitExplorerModel("epsilon-delta")`) | `EpsilonDeltaScreenView` → `LimitExplorerView` |
+| `src/infinity/` | At Infinity | `InfinityModel` | `InfinityScreenView` |
 
-Each screen directory also contains its `*Screen.ts` entry point (`ApproachScreen.ts`, `EpsilonDeltaScreen.ts`, `InfinityScreen.ts`). `ApproachModel` and `EpsilonDeltaModel` are thin subclasses of `LimitExplorerModel` (`mode: "approach"` vs `"epsilon-delta"`), and `ApproachScreenView` / `EpsilonDeltaScreenView` wrap `LimitExplorerView`.
+- `src/common/model/LimitExplorerModel.ts`: the point library (`examples`, `epsilonDeltaExamples`, `entryFor`, `limitOf`), `counterexample`, `largestDelta`, and the model: probes, zoom, \(L\), \(\varepsilon\), \(\delta\), the `custom` `Piece`, challenge and verdict, `Prediction<LimitKind>`. The model Properties carry no ranges; the view's sliders and handles clamp.
+- `src/infinity/model/InfinityModel.ts`: the at-infinity library (`infinityExamples`, `infinityEntry`, `endOf`), `infinityCounterexample`, and the model (Properties with ranges, `Prediction<InfinityKind>`).
+- `src/common/LimitExplorerView.ts`: both point screens — combo box, zoom, table of values, prediction buttons, band handles and sliders, challenge controls, discontinuity-aware curve drawing.
+- `src/common/LessonView.ts`: the Calculus I lesson shell (`LessonView`, the vector `Plot` with its `PlotHandle`s, control helpers).
 
-### Core & Shared Modules
+## Key design decisions
 
-- `src/LimitExplorerConstants.ts`: Hoisted layout constants (`SCREEN_VIEW_MARGIN`, `PANEL_CORNER_RADIUS`, `LAYOUT` kept in sync with the other Calculus I `LessonView` sims) and counterexample sampling constants (`LINEAR_SAMPLES = 400`, `GEOMETRIC_SAMPLES = 160`, `INFINITY_LINEAR_SAMPLES = 400`, `INFINITY_GEOMETRIC_SAMPLES = 200`, `BEYOND_WINDOW_LIMIT = 1e8`).
-- `src/LimitExplorerColors.ts`: `ProfileColorProperty` color definitions supporting default and Projector Mode profiles.
-- `src/LimitExplorerNamespace.ts`: Simulation namespace registration.
-- `src/common/model/LimitExplorerModel.ts`: Finite-point function library (`examples`, `epsilonDeltaExamples`, `entryFor`, `limitOf`), exact/sampled `counterexample`, bisection `largestDelta`, `LimitExplorerModel`, custom `Piece` shaping, prediction checking, and "largest \(\delta\)" challenge logic.
-- `src/common/LimitExplorerView.ts`: Shared `LessonView` subclass rendering both Approach and Epsilon–Delta screens—function combo box, zoom slider, `f(a ± 10⁻ᵏ)` accessible HTML table, prediction buttons, `ε–δ` band and challenge controls, discontinuity-aware curve drawing (`drawFunction`), unresolved oscillation envelope shading, and plot handles.
-- `src/infinity/model/InfinityModel.ts`: At-Infinity function library (`infinityExamples`, `infinityEntry`, `endOf`), in-window + beyond-window `infinityCounterexample`, and `InfinityModel`.
-- `src/infinity/view/InfinityScreenView.ts`: `LessonView` subclass for At Infinity—direction radio buttons, log window slider, `f(±10ᵏ)` table, horizontal asymptote reveal after prediction, envelope shading when `pixelsPerUnit < 4`, and probe + `ε–N` band handles.
-- `src/common/LessonView.ts`: Canonical Calculus I lesson scaffold kept identical (apart from sim prefix imports) across `LimitExplorer`, `MeanValueTheorem`, `RiemannSumBuilder`, `RelatedRates`, and `SlopeFields`. Provides `LessonView`, `Plot` (vector Scenery `Path`/`Line`/`Circle` graph with domain caching, clipped drawing layers, and persistent file-private `PlotHandle` children), `comboBox`, `radioButtons`, `checkbox`, `slider`, `button`, `text`, `richText`, `row`, `column`, `niceTicks`, `computed`, and `format`.
-- `src/common/LimitExplorerScreenSummaryContent.ts`: Shared `ScreenSummaryContent` subclass used by `LessonView`.
-- `src/common/LimitExplorerButtonOptions.ts`, `src/common/LimitExplorerPanel.ts`, `src/common/LimitExplorerScreenIcons.ts`: Shared control styling, panel wrapper, and screen icons.
+- **`LessonView.ts` is kept identical across the Calculus I sims** (LimitExplorer, MeanValueTheorem, RiemannSumBuilder, RelatedRates, SlopeFields) apart from the prefix. Change it in one and copy it to the others.
+- **Exact witnesses where sampling would fail.** `sin(1/x)` attains ±1 only at isolated points and `custom` can fail by a hair at the end of a branch; sampling would miss both, so they have closed-form witnesses.
+- **Farthest witness first.** `counterexample` walks distances from \(\delta\) inward so the witness it returns is the most visible one.
+- **One test, two uses.** `largestDelta` bisects on `counterexample(...) === null`, so the challenge answer and the live check cannot disagree. The challenge redraws until \(\delta^* \le 0.98\) so the answer is reachable on the δ slider.
+- **Setting up a challenge does not cancel it.** The model clears the challenge when the function, \(L\), \(\varepsilon\) or the piece change; `newChallenge` sets those itself, guarded by `settingUp`.
+- **ε–N looks past the window.** A band can look right on screen and fail far out (e.g. a slow approach); the geometric samples to \(10^8\) catch that, and the view says whether the failure is inside or beyond the window.
+- **The graph is not gated.** Only the tables hide behind `GatedNode`; moving probes and zooming is how students gather evidence for the prediction.
 
-## Rendering & Graph Details
+## Rendering
 
-- **Vector plotting (`Plot`):** Unlike the `CanvasNode`-based multivariable labs, `LessonView`'s `Plot` draws with Scenery `Path`, `Line`, and `Circle` nodes inside a clipped `layers` container (`610 × 360` px). `setDomain` memoizes axes/ticks via a serialized key (`axesKey`) so grid lines and tick labels are only rebuilt when domain, labels, or locale change.
-- **Discontinuities & poles:** Both `LimitExplorerView.drawFunction` and `InfinityScreenView.drawCurve` break polylines at `null`/non-finite samples and large adjacent jumps (`0.5` or `0.75` of the visible \(y\)-span), preventing vertical connecting lines across jump discontinuities or poles. Open circles mark excluded limits while filled dots mark defined values \(f(a)\).
-- **Accessible value tables:** Both Approach (`10⁻¹`–`10⁻⁵`) and At Infinity (`10¹`–`10⁶`) build semantic PDOM `<table>`/`<tr>`/`<th>`/`<td>` structures using Scenery `HBox`/`VBox` with `scope="col"` on headers.
+- `Plot` draws with Scenery `Path`/`Line`/`Circle` nodes in a clipped layer, not a canvas; axes and ticks are rebuilt only when a key of domain, labels and locale changes.
+- Curves break at `null` or non-finite samples and at jumps larger than half (point screens) or three quarters (At Infinity, 900 samples) of the visible \(y\) span, so no vertical line crosses a jump or pole. Open circles mark excluded points, filled dots \(f(a)\).
+- Envelope shading on the point screens starts where \(|x - a| < \sqrt{2\,\text{halfwidth}/\text{plot width}}\), roughly one radian of \(1/x\) per pixel.
 
-## Interactive Handles & Keyboard Navigation
+## Accessibility
 
-| Screen | Direct pointer interaction | Keyboard interaction |
+| Screen | Pointer | Keyboard |
 |---|---|---|
-| **Approach** | Drag anywhere on the plot (`plot.onDrag`) to move the nearer side’s probe; drag left/right probe `PlotHandle`s; in `custom`, drag the 3 vertical branch/point handles | Tab to left/right probe `PlotHandle`s (`leftRight`, `0.02` step / Shift `0.005`) and, in `custom`, to the 3 piece handles (`upDown`, `0.2` step / Shift `0.05`); use combo box, zoom slider, and prediction buttons |
-| **Epsilon–Delta** | Drag pointer-only `L`, `ε`, and `δ` band `PlotHandle`s (with hover readouts); in `custom`, drag the 3 piece handles | Use `L`, `ε`, and `δ` sliders (which own the keyboard path for band values), `custom` piece keyboard handles, and challenge buttons (`addAccessibleResponse` announces prompt & verdict) |
-| **At Infinity** | Drag on the plot or drag the probe `PlotHandle`; when `showBand` is checked, drag `N` (`thresholdHandle`) and pointer-only `L`, `ε` handles | Tab to probe and `N` `PlotHandle`s (`leftRight`, `KEY_FRACTION = 0.01` / Shift `0.0025`); use direction radio buttons, log window slider, `L`/`ε` sliders, and prediction buttons |
+| Approach | drag on the plot moves the nearer probe; drag the probes; `custom` handles | probe handles (0.02, Shift 0.005); `custom` handles up/down (0.2, Shift 0.05); prediction buttons |
+| Epsilon–Delta | drag the \(L\), \(\varepsilon\), \(\delta\) band handles (pointer only); `custom` handles | \(L\), \(\varepsilon\), \(\delta\) sliders own the keyboard path; challenge buttons announce the prompt and verdict |
+| At Infinity | drag on the plot or the probe; with the band, the \(N\), \(L\), \(\varepsilon\) handles | probe and \(N\) handles (0.01 of the window, Shift 0.0025); \(L\), \(\varepsilon\) sliders; prediction buttons |
 
-## Accessibility, Localization & Preferences
+The tables of values are real PDOM tables (`<table>`, `<th scope="col">`), hidden with the rest of the evidence by `GatedNode` until the prediction is made. Prediction feedback goes into the screen description.
 
-- **PDOM order:** `LessonView.finish()` adds an ordering wrapper `new Node({ pdomOrder: [this.plot, controls, notes, resetButton] })` rather than setting `pdomOrder` directly on `ScreenView`.
-- **Summaries & keyboard help:** Live descriptions flow through `LimitExplorerScreenSummaryContent`; each screen provides its own `*KeyboardHelpContent.ts`.
-- **Localization:** Dynamic locale switching via `src/i18n/StringManager.ts` and `src/i18n/strings_en.json`, `src/i18n/strings_es.json`, and `src/i18n/strings_fr.json`.
-- **Preferences & query parameters:** `src/main.ts` enables Projector Mode, Interactive Highlights, and Dynamic Locale. Simulation-specific scaffolding lives in `src/preferences/LimitExplorerPreferencesModel.ts`, `src/preferences/LimitExplorerPreferencesNode.ts`, and `src/preferences/limitExplorerQueryParameters.ts` (currently no custom preferences or public query parameters).
+## Testing
 
-## Disposal & Memory Management
-
-- `LimitExplorerModel` (and subclasses `ApproachModel`, `EpsilonDeltaModel`) and `InfinityModel` dispose all Axon properties in `dispose()`.
-- `Plot.clear()` removes and disposes every child node on redraw; `PlotHandle.dispose()` removes and disposes its `DragListener` and optional `KeyboardDragListener`. (Note compliance carve-out in `AGENTS.md`: `PlotHandle` is file-private inside `LessonView.ts` rather than exported to `describeDisposalLeaks`.)
-
-## Tooling & Testing
-
-- **Runtime & stack:** Node `>=26`, TypeScript 7, Biome, Vite 8, SceneryStack 3, Knip (`npm run check:unused`), and dependency-cruiser (`npm run check:architecture`).
-- **Unit & model tests (Vitest + happy-dom):**
-  - `tests/setup.ts`: test environment setup.
-  - `tests/limits.test.ts`: verifies one-sided limits across all finite-point examples, exact and sampled counterexamples, strict `ε` boundary behavior, `largestDelta`, prediction checking, and challenge flow.
-  - `tests/infinity.test.ts`: verifies all 9 at-infinity entries at both ends, oscillation envelopes, in-window and beyond-window `ε–N` counterexamples, predictions, and probe placement.
-  - `tests/memory-leak.test.ts` (with `tests/helpers/memoryLeak.ts`): verifies GC reclamation and disposal idempotency for `LimitExplorerModel`, `ApproachModel`, `EpsilonDeltaModel`, and `InfinityModel`.
-- **Policy & architecture tests:** `tests/architecture.node-test.ts` and `tests/biome-plugins.node-test.ts` (`npm run test:architecture`).
-- **Browser, soak & fuzz tests (Playwright / Vitest):**
-  - `tests/browser/keyboard-drag.spec.ts` (`npm run test:browser`): Playwright tests covering keyboard probes, prediction feedback in PDOM descriptions, `ε–δ` sliders, and At Infinity predictions + `ε–N` bands.
-  - `tests/soak/headless.soak.ts` (with `tests/helpers/headlessSoak.ts`) and `tests/soak/browser.spec.ts` (`npm run test:soak`).
-  - `tests/fuzz/fuzz.spec.ts` (`npm run test:fuzz`, `test:fuzz:quick`, `test:fuzz:long`).
+- `tests/limits.test.ts`: one-sided limits against the library; which limits exist; witnesses exclude \(a\) and the band ends; the attained extremes of \(\sin(1/x)\) and the jump; the squeeze; exact `custom` witnesses; snapping and bounds of the custom parts; `largestDelta` and the challenge verdicts; the prediction and re-arming; probe placement.
+- `tests/infinity.test.ts`: every finite end numerically; envelopes; ε–N witnesses (none once \(N\) is large enough, one when too small, one beyond the window, toward \(-\infty\), always for oscillating or divergent ends); prediction grading and re-arming; probe and \(N\) placement.
+- `tests/prediction.test.ts`: the shared `Prediction`.
+- `tests/browser/keyboard-drag.spec.ts`: keyboard probes, prediction feedback in the description, the ε–δ sliders, the At Infinity prediction and ε–N band.
