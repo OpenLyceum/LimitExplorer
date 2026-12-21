@@ -1,7 +1,7 @@
-import { LimitExplorerModel } from "../../common/model/LimitExplorerModel.js";
+import { type Example, LimitExplorerModel } from "../../common/model/LimitExplorerModel.js";
 
 export class ApproachModel extends LimitExplorerModel {
-  public constructor() {
-    super("approach");
+  public constructor(initialExample?: Example) {
+    super("approach", initialExample);
   }
 }

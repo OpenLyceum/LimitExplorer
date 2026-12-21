@@ -129,6 +129,7 @@
     }
   },
   "preferences": {
-    "title": "Simulación"
+    "title": "Simulación",
+    "predictFirst": "Ocultar la tabla de valores hasta que se haga una predicción"
   }
 }

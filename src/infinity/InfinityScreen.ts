@@ -15,6 +15,7 @@ import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createInfinityIcon } from "../common/LimitExplorerScreenIcons.js";
 import LimitExplorerColors from "../LimitExplorerColors.js";
+import type { LimitExplorerPreferencesModel } from "../preferences/LimitExplorerPreferencesModel.js";
 import { InfinityModel } from "./model/InfinityModel.js";
 import { InfinityKeyboardHelpContent } from "./view/InfinityKeyboardHelpContent.js";
 import { InfinityScreenView } from "./view/InfinityScreenView.js";
@@ -23,12 +24,12 @@ import { InfinityScreenView } from "./view/InfinityScreenView.js";
 type InfinityScreenOptions = ScreenOptions & { tandem: Tandem };
 
 export class InfinityScreen extends Screen<InfinityModel, InfinityScreenView> {
-  public constructor(options: InfinityScreenOptions) {
+  public constructor(preferences: LimitExplorerPreferencesModel, options: InfinityScreenOptions) {
     super(
       // Model factory — called once when the screen is first shown
       () => new InfinityModel(),
       // View factory — receives the model instance
-      (model) => new InfinityScreenView(model),
+      (model) => new InfinityScreenView(model, preferences),
       optionize<InfinityScreenOptions, EmptySelfOptions, ScreenOptions>()(
         {
           backgroundColorProperty: LimitExplorerColors.backgroundColorProperty,

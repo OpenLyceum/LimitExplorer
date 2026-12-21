@@ -289,9 +289,10 @@ export class LimitExplorerModel implements TModel {
 
   public readonly mode: "approach" | "epsilon-delta";
 
-  public constructor(mode: "approach" | "epsilon-delta") {
+  /** @param initialExample - function shown at startup and after reset(); defaults per mode */
+  public constructor(mode: "approach" | "epsilon-delta", initialExample?: Example) {
     this.mode = mode;
-    this.example = new Property<Example>(mode === "approach" ? "removable" : "continuous");
+    this.example = new Property<Example>(initialExample ?? (mode === "approach" ? "removable" : "continuous"));
     // Changing the function, L, or ε ends a challenge; a new δ clears the verdict.
     for (const property of [this.example, this.target, this.epsilon, this.piece] as const) {
       property.lazyLink(() => {

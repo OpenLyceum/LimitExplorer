@@ -24,6 +24,18 @@ How the code is organised and why. The functions, ranges and defaults are in [mo
 - **Setting up a challenge does not cancel it.** The model clears the challenge when the function, \(L\), \(\varepsilon\) or the piece change; `newChallenge` sets those itself, guarded by `settingUp`.
 - **ε–N looks past the window.** A band can look right on screen and fail far out (e.g. a slow approach); the geometric samples to \(10^8\) catch that, and the view says whether the failure is inside or beyond the window.
 - **The graph is not gated.** Only the tables hide behind `GatedNode`; moving probes and zooming is how students gather evidence for the prediction.
+- **The gate is switched off in the view, not in the shared files.** With the `predictFirst` preference off, `LimitExplorerView` and `InfinityScreenView` pass `revealed OR NOT predictFirst` to `GatedNode`, so `Prediction.ts` and `GatedNode.ts` stay identical to the other math sims.
+
+## Query parameters and preferences
+
+Declared and documented in `src/preferences/limitExplorerQueryParameters.ts`; both are `public`.
+
+| Parameter | Type | Default | Effect | Live preference? |
+|---|---|---|---|---|
+| `predictFirst` | boolean | `true` | Approach and At Infinity hide the table of values until a prediction is made. Off shows it at once; the prediction buttons still work. | Yes: `predictFirstProperty` in Preferences → Simulation, passed to `ApproachScreenView` and `InfinityScreenView`. |
+| `approachFunction` | one of `examples` | `removable` | Function the Approach screen opens on and returns to on Reset All (`new ApproachModel(initialExample)`). | No: startup preset; the play-area function list changes it live. |
+
+Example: `?approachFunction=oscillation&predictFirst=false`.
 
 ## Rendering
 
@@ -46,4 +58,5 @@ The tables of values are real PDOM tables (`<table>`, `<th scope="col">`), hidde
 - `tests/limits.test.ts`: one-sided limits against the library; which limits exist; witnesses exclude \(a\) and the band ends; the attained extremes of \(\sin(1/x)\) and the jump; the squeeze; exact `custom` witnesses; snapping and bounds of the custom parts; `largestDelta` and the challenge verdicts; the prediction and re-arming; probe placement.
 - `tests/infinity.test.ts`: every finite end numerically; envelopes; ε–N witnesses (none once \(N\) is large enough, one when too small, one beyond the window, toward \(-\infty\), always for oscillating or divergent ends); prediction grading and re-arming; probe and \(N\) placement.
 - `tests/prediction.test.ts`: the shared `Prediction`.
+- `tests/preferences.test.ts`: the `approachFunction` preset survives reset; `predictFirst` defaults on, and turning it off shows the Approach and At Infinity tables live.
 - `tests/browser/keyboard-drag.spec.ts`: keyboard probes, prediction feedback in the description, the ε–δ sliders, the At Infinity prediction and ε–N band.

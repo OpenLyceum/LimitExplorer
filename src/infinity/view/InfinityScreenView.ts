@@ -1,4 +1,4 @@
-import { Multilink } from "scenerystack/axon";
+import { DerivedProperty, Multilink } from "scenerystack/axon";
 import { Bounds2, roundSymmetric, toFixedNumber } from "scenerystack/dot";
 import { localeProperty } from "scenerystack/joist";
 import { StringUtils } from "scenerystack/phetcommon";
@@ -22,6 +22,7 @@ import {
 } from "../../common/LessonView.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import Colors from "../../LimitExplorerColors.js";
+import type { LimitExplorerPreferencesModel } from "../../preferences/LimitExplorerPreferencesModel.js";
 import {
   type Direction,
   directions,
@@ -69,7 +70,7 @@ const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(ma
 export class InfinityScreenView extends LessonView {
   private readonly placeHandles: (low: number, high: number) => void;
 
-  public constructor(model: InfinityModel) {
+  public constructor(model: InfinityModel, preferences: LimitExplorerPreferencesModel) {
     const manager = StringManager.getInstance();
     const lesson = manager.getLessonStrings();
     const strings = manager.getInfinityStrings();
@@ -203,7 +204,11 @@ export class InfinityScreenView extends LessonView {
       functionBox,
       directionButtons,
       windowSlider,
-      new GatedNode(this.valueTable(model), model.prediction.revealedProperty, lesson.gateTableStringProperty),
+      new GatedNode(
+        this.valueTable(model),
+        DerivedProperty.or([model.prediction.revealedProperty, DerivedProperty.not(preferences.predictFirstProperty)]),
+        lesson.gateTableStringProperty,
+      ),
       checkbox(model.showBand, strings.showBandStringProperty, 280, infinityA11y.helpText.showBandStringProperty),
       targetSlider,
       epsilonSlider,

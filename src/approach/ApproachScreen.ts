@@ -14,7 +14,10 @@ import type { ScreenOptions } from "scenerystack/sim";
 import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createApproachIcon } from "../common/LimitExplorerScreenIcons.js";
+import { examples } from "../common/model/LimitExplorerModel.js";
 import LimitExplorerColors from "../LimitExplorerColors.js";
+import type { LimitExplorerPreferencesModel } from "../preferences/LimitExplorerPreferencesModel.js";
+import limitExplorerQueryParameters from "../preferences/limitExplorerQueryParameters.js";
 import { ApproachModel } from "./model/ApproachModel.js";
 import { ApproachKeyboardHelpContent } from "./view/ApproachKeyboardHelpContent.js";
 import { ApproachScreenView } from "./view/ApproachScreenView.js";
@@ -23,12 +26,12 @@ import { ApproachScreenView } from "./view/ApproachScreenView.js";
 type ApproachScreenOptions = ScreenOptions & { tandem: Tandem };
 
 export class ApproachScreen extends Screen<ApproachModel, ApproachScreenView> {
-  public constructor(options: ApproachScreenOptions) {
+  public constructor(preferences: LimitExplorerPreferencesModel, options: ApproachScreenOptions) {
     super(
       // Model factory — called once when the screen is first shown
-      () => new ApproachModel(),
+      () => new ApproachModel(examples.find((example) => example === limitExplorerQueryParameters.approachFunction)),
       // View factory — receives the model instance
-      (model) => new ApproachScreenView(model),
+      (model) => new ApproachScreenView(model, preferences),
       optionize<ApproachScreenOptions, EmptySelfOptions, ScreenOptions>()(
         {
           backgroundColorProperty: LimitExplorerColors.backgroundColorProperty,

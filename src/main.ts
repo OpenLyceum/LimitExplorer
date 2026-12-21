@@ -36,7 +36,7 @@ onReadyToLaunch(() => {
   const simPreferences = new LimitExplorerPreferencesModel(Tandem.ROOT.createTandem("preferences"));
 
   const screens = [
-    new ApproachScreen({
+    new ApproachScreen(simPreferences, {
       name: stringManager.getScreenNames().approachStringProperty,
       tandem: Tandem.ROOT.createTandem("approachScreen"),
       backgroundColorProperty: LimitExplorerColors.backgroundColorProperty,
@@ -46,7 +46,7 @@ onReadyToLaunch(() => {
       tandem: Tandem.ROOT.createTandem("epsilonDeltaScreen"),
       backgroundColorProperty: LimitExplorerColors.backgroundColorProperty,
     }),
-    new InfinityScreen({
+    new InfinityScreen(simPreferences, {
       name: stringManager.getScreenNames().infinityStringProperty,
       tandem: Tandem.ROOT.createTandem("infinityScreen"),
       backgroundColorProperty: LimitExplorerColors.backgroundColorProperty,

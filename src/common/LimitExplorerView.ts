@@ -1,4 +1,4 @@
-import { Multilink } from "scenerystack/axon";
+import { DerivedProperty, Multilink, type TReadOnlyProperty } from "scenerystack/axon";
 import { Bounds2, roundSymmetric, toFixedNumber } from "scenerystack/dot";
 import { localeProperty } from "scenerystack/joist";
 import { StringUtils } from "scenerystack/phetcommon";
@@ -66,7 +66,11 @@ function digitsFor(step: number): number {
 }
 
 export class LimitExplorerView extends LessonView {
-  public constructor(model: LimitExplorerModel) {
+  /**
+   * @param predictFirstProperty - whether the Approach table of values waits for a prediction
+   *   (the "predictFirst" preference); the Epsilon–Delta screen has no gate and omits it
+   */
+  public constructor(model: LimitExplorerModel, predictFirstProperty?: TReadOnlyProperty<boolean>) {
     const manager = StringManager.getInstance();
     const names = manager.getScreenNames();
     const strings = manager.getLessonStrings();
@@ -190,7 +194,13 @@ export class LimitExplorerView extends LessonView {
         richText(customLine, 15, 292),
         zoom,
         text(point, 15, 292, true),
-        new GatedNode(this.valueTable(model), model.prediction.revealedProperty, strings.gateTableStringProperty),
+        new GatedNode(
+          this.valueTable(model),
+          predictFirstProperty
+            ? DerivedProperty.or([model.prediction.revealedProperty, DerivedProperty.not(predictFirstProperty)])
+            : model.prediction.revealedProperty,
+          strings.gateTableStringProperty,
+        ),
       );
       // Each answer is a button: pressing it commits the prediction and reveals the verdict.
       const predictionButtons = limitKinds.map((kind) =>

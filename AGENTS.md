@@ -20,8 +20,10 @@ The functions are x² at 1; (x² − 1)/(x − 1) at 1 (a hole); sin x / x at 0;
 | `src/common/LimitExplorerView.ts` | Approach and Epsilon–Delta screens: combo box, table of values, prediction buttons, band handles, curve drawing with breaks at jumps and poles, shading for unresolved oscillation |
 | `src/infinity/model/InfinityModel.ts` | `InfinityEntry` library (f, behaviour at each end, envelope), `infinityCounterexample`, window, probe, ε–N band and prediction |
 | `src/infinity/view/InfinityScreenView.ts` | At Infinity screen: direction, log window, far-out table, probe and band handles, asymptote, envelope shading |
+| `src/preferences/limitExplorerQueryParameters.ts` | Query parameters `predictFirst` (live preference) and `approachFunction` (Approach startup preset); table in `doc/implementation-notes.md` |
 | `src/common/LessonView.ts` | Canonical Calculus I scaffold, kept identical with Riemann Sum Builder, Mean Value Theorem and Related Rates apart from the sim prefix. Edit it in one sim and copy it to the others. |
 | `tests/limits.test.ts` | One-sided limits against the library, counterexamples, largest δ, challenge, prediction |
+| `tests/preferences.test.ts` | `approachFunction` preset and the `predictFirst` gate on both prediction screens |
 | `tests/infinity.test.ts` | Ends of the at-infinity library, envelopes, ε–N counterexamples, prediction and probe placement |
 | `tests/browser/keyboard-drag.spec.ts` | Keyboard probes, prediction feedback in the description, ε–δ sliders, the At Infinity prediction and ε–N band |
 
@@ -32,6 +34,7 @@ sin(1/x) and the student's function have exact witnesses. Every other function i
 ## Predict, then reveal
 
 Approach and At Infinity hide the table of values until the student predicts the kind of limit. A new function, end or custom shape asks again. The graph and the probes stay available, because exploring them is the observation step.
+The `predictFirst` preference (Preferences → Simulation, `?predictFirst=false`) shows the tables without a prediction; it is applied in the views, so do not add it to the shared files below.
 
 `src/common/model/Prediction.ts` (the commitment and its verdict, judged when made; listed properties re-arm it) and `src/common/GatedNode.ts` (hides the evidence, on screen and in the PDOM, behind a dashed placeholder of the same size) are shared by the math sims. Keep the copies identical apart from the Colors import, and copy a fix to every sim that has them.
 
