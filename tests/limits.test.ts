@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  classify,
   counterexample,
   entryFor,
   evaluate,
@@ -39,6 +40,13 @@ describe("function library", () => {
     expect(entryFor("inverseSquare").kind).toBe("plusInfinity");
     expect(entryFor("custom", { left: 1, right: 1, point: -2 }).kind).toBe("finite");
   });
+
+  it("classifies the student's function at 0", () => {
+    expect(classify(entryFor("custom", { left: 1, right: 1, point: 1 }))).toBe("continuous");
+    expect(classify(entryFor("custom", { left: 1, right: 1, point: -2 }))).toBe("removable");
+    expect(classify(entryFor("custom", { left: 0, right: 1, point: 1 }))).toBe("jump");
+    expect(classify(entryFor("squeeze"))).toBe("squeeze");
+  });
 });
 
 describe("epsilon–delta verification", () => {
@@ -72,6 +80,21 @@ describe("epsilon–delta verification", () => {
       expect(Math.abs(Math.floor(witness) - 0.5)).toBe(0.5);
     }
     expect(counterexample("jump", 0.5, 0.6, 0.001)).toBeNull();
+  });
+
+  it("fails exact ties at every slider setting", () => {
+    for (let i = -60; i <= 60; i++) {
+      for (let j = 1; j <= 40; j++) {
+        const target = i / 20;
+        const epsilon = j / 20;
+        // In twentieths, so the expected verdict is exact.
+        const swing = Math.max(Math.abs(20 - i), Math.abs(-20 - i));
+        const label = `L = ${target}, ε = ${epsilon}`;
+        expect(counterexample("oscillation", target, epsilon, 0.4) !== null, label).toBe(swing >= j);
+        const steps = Math.max(Math.abs(20 - i), Math.abs(i));
+        expect(counterexample("jump", target, epsilon, 0.4) !== null, label).toBe(steps >= j);
+      }
+    }
   });
 
   it("squeezes x sin(1/x) inside |x|", () => {

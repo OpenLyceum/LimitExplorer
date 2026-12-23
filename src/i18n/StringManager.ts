@@ -92,6 +92,11 @@ export class StringManager {
     };
   }
 
+  /** Accessibility strings shared by all screens. */
+  public getCommonA11yStrings() {
+    return stringProperties.a11y.common;
+  }
+
   /** Accessibility strings for the Approach screen. */
   public getApproachA11yStrings() {
     return stringProperties.a11y.approach;

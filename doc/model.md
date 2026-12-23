@@ -4,7 +4,7 @@ The mathematics behind Limit Explorer: limits at a point, the ε–δ definition
 
 ## Overview
 
-- **Approach:** pick a function, each with its own point \(a\). Move probes toward \(a\) from both sides, zoom in around \(a\), and read a table of \(f(a \pm 10^{-k})\). Students first predict the kind of limit; the feedback names the behaviour (hole, jump, infinite, oscillation, …).
+- **Approach:** pick a function, each with its own point \(a\). Move probes toward \(a\) from both sides, zoom in around \(a\), and read a table of \(f(a \pm 10^{-k})\). Students first predict the kind of limit; the feedback names the behaviour (hole, jump, infinite, oscillation, …), and says which of continuous, removable and jump the student's own function is.
 - **Epsilon–Delta:** set \(L\), \(\varepsilon\) and \(\delta\) and see a counterexample whenever one exists; a "largest δ" challenge asks for the best \(\delta\) for a given \(\varepsilon\).
 - **At Infinity:** pick a function and an end (\(x \to +\infty\) or \(-\infty\)), widen a logarithmic window, read \(f(\pm 10^k)\), predict, and optionally test an ε–N band.
 
@@ -39,6 +39,7 @@ The question: does every \(x\) with \(0 < |x - a| < \delta\) satisfy \(|f(x) - L
 
 - `custom`: exact. On each side the branch is linear, so its largest deviation from \(L\) is at an end of \((0, \delta)\); if that exceeds \(\varepsilon\) (allowing for rounding) the witness is a point between the \(\pm\varepsilon\) crossing and that end.
 - `oscillation`: exact. \(\sin(1/x) = \pm 1\) at \(x = \pm 1/(\pi/2 + 2\pi k)\); the sim takes the value farther from \(L\), with \(k\) the smallest integer that puts \(x\) inside \(\delta\).
+- A tie, \(|f(x) - L| = \varepsilon\), counts as a failure where \(f\) takes the extreme value (`oscillation`, `jump`). Comparisons allow \(10^{-12}\) so rounding never decides one.
 - Every other function: sampled on both sides at \(\delta(1 - 10^{-9})\), at 399 evenly spaced distances \(\delta\,j/400\), and at 160 geometric distances \(\delta \cdot 10^{-i/20}\), \(i = 1, \dots, 160\). The witness farthest from \(a\) is returned, so it is visible on the plot.
 
 **Largest-δ challenge:** picks a function with a limit (`continuous`, `removable`, `sinc`, `squeeze`, or `custom` with equal sides at −1, −0.5, 0, 0.5 or 1 and \(p = \pm 1.5\)), sets \(L\) to the limit and \(\varepsilon\) to one of 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, redrawing until the best \(\delta^*\) is at most 0.98. \(\delta^*\) is found by 40 bisection steps on "no witness". The student's \(\delta\) is *too wide* if a witness exists, *correct* if within 0.001 of \(\delta^*\), otherwise *too small*. Changing the function, \(L\) or \(\varepsilon\) ends the challenge; changing \(\delta\) clears the verdict.
@@ -60,7 +61,7 @@ The question: does every \(x\) with \(0 < |x - a| < \delta\) satisfy \(|f(x) - L
 - **Window:** exponent \(e \in [1, 4]\) sets the reach \(W = 10^e\) (10 to 10⁴), with 8 % of \(W\) shown on the other side of 0. The vertical range uses the 4th–96th percentiles of \(f\) in the window.
 - **Probe** at \(x = \pm p\,W\), \(p \in [0.01, 1]\), default 0.5. **Table** of \(f(\pm 10^k)\), \(k = 1, \dots, 6\).
 - **Predict, then reveal:** four answers (number, \(+\infty\), \(-\infty\), oscillates) unlock the table; once answered, a finite limit is drawn as the asymptote \(y = L\). A new function or end asks again.
-- **ε–N band** (optional): does \(|f(x) - L| < \varepsilon\) hold for every \(x\) beyond \(N = \text{(threshold)} \cdot W\) toward the chosen end? The check samples 400 evenly spaced points in \((N, W]\), then 200 geometric points from \(W\) out to \(|x| = 10^8\), and returns the first failure, so a band that only looks right on screen is still caught and reported as failing beyond the window. A non-finite value counts as a failure.
+- **ε–N band** (optional): does \(|f(x) - L| < \varepsilon\) hold for every \(x > N\) (toward \(-\infty\), \(x < N\) with \(N \le 0\))? \(N\) is in \(x\) units, so widening the window does not change the claim. The check takes, in order, 400 evenly spaced points in \((N, W]\); 160 points closing in on \(N\) at distances \((W/400) \cdot 10^{-i/20}\), so the verdict does not depend on the window; the next extremes of `sine` (\(\pi/2 + k\pi\)) and `decaying` (\(\tan x = x\)); and 200 geometric points from \(W\) out to \(|x| = 10^8\). It returns the first failure, so a band that only looks right on screen is still caught and reported as failing beyond the window. For `sine`, which takes the values ±1, a tie with \(\varepsilon\) is a failure. A non-finite value counts as a failure.
 
 ## Controls, ranges and defaults
 
@@ -71,13 +72,13 @@ The question: does every \(x\) with \(0 < |x - a| < \delta\) satisfy \(|f(x) - L
 | Probe distances \(d_\mp\) | Approach | \([0.005, 1]\) | 0.45 | 0.02 (Shift 0.005) |
 | \(L\) | Epsilon–Delta | \([-3, 3]\) | 0 | 0.05 |
 | \(\varepsilon\) | Epsilon–Delta | \([0.05, 2]\) | 0.5 | 0.05 |
-| \(\delta\) | Epsilon–Delta | \([0.001, 1]\) | 0.4 | 0.001 |
+| \(\delta\) | Epsilon–Delta | \([0.001, 1]\) | 0.4 | 0.01 (Shift or arrow buttons 0.001) |
 | Function, end | At Infinity | 9; \(+\infty\), \(-\infty\) | `rational`, \(+\infty\) | — |
 | Window exponent \(e\) | At Infinity | \([1, 4]\) | 1 | 0.25 |
 | Probe \(p\) | At Infinity | \([0.01, 1]\) | 0.5 | 0.01 (Shift 0.0025) |
-| Band \(L\) | At Infinity | \([-3, 3]\) | 2 | 0.05 |
+| Band \(L\) | At Infinity | \([-3, 3]\) | 2 | 0.05 (Shift or drag 0.01) |
 | Band \(\varepsilon\) | At Infinity | \([0.02, 1]\) | 0.3 | 0.02 |
-| \(N/W\) | At Infinity | \([0, 1]\) | 0.3 | 0.01 (Shift 0.0025) |
+| \(|N|\) | At Infinity | \([0, 10^4]\), moved within the window | 3 | \(10^{\lfloor e \rfloor - 2}\) (Shift a quarter) |
 
 ## Simplifications and assumptions
 

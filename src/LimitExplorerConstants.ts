@@ -53,8 +53,17 @@ export const LINEAR_SAMPLES = 400;
 /** Geometric samples toward 0 when searching for an ε–δ counterexample. */
 export const GEOMETRIC_SAMPLES = 160;
 
+/**
+ * Slack when |f(x) − L| is compared with ε, so that an exact tie such as |0.9 − 1| = 0.1
+ * is not decided by floating-point rounding.
+ */
+export const TIE_TOLERANCE = 1e-12;
+
 /** Even samples between N and the window's edge when searching for an ε–N counterexample. */
 export const INFINITY_LINEAR_SAMPLES = 400;
+
+/** Geometric samples closing in on N from one even step beyond it, 20 per decade. */
+export const INFINITY_NEAR_SAMPLES = 160;
 
 /** Geometric samples beyond the window's edge when searching for an ε–N counterexample. */
 export const INFINITY_GEOMETRIC_SAMPLES = 200;
@@ -68,7 +77,9 @@ LimitExplorerNamespace.register("LimitExplorerConstants", {
   LAYOUT,
   LINEAR_SAMPLES,
   GEOMETRIC_SAMPLES,
+  TIE_TOLERANCE,
   INFINITY_LINEAR_SAMPLES,
+  INFINITY_NEAR_SAMPLES,
   INFINITY_GEOMETRIC_SAMPLES,
   BEYOND_WINDOW_LIMIT,
 });

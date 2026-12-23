@@ -68,7 +68,8 @@
     "table": "Valeurs lointaines",
     "showBand": "Tester une bande ε–N",
     "thresholdHandle": "Poignée du début N de la bande",
-    "bandNote": "La bande affirme que |f(x) − L| < ε pour tout x au-delà de N.",
+    "bandNotePlus": "La bande affirme que |f(x) − L| < ε pour tout x > N, avec N = {{n}}.",
+    "bandNoteMinus": "La bande affirme que |f(x) − L| < ε pour tout x < N, avec N = {{n}}.",
     "pass": "Aucun x au-delà de N ne sort de la bande ε (vérifié jusqu’à |x| = 10⁸).",
     "fail": "Contre-exemple au-delà de N",
     "failBeyond": "Contre-exemple au-delà de la fenêtre",
@@ -79,6 +80,14 @@
     "finite": "Un nombre"
   },
   "a11y": {
+    "common": {
+      "formula": {
+        "squared": "au carré",
+        "cubed": "au cube",
+        "power": "puissance {{exponent}}"
+      },
+      "tableShown": "Le tableau de valeurs est maintenant affiché."
+    },
     "approach": {
       "screenSummary": {
         "playArea": "Graphe de f près de a, avec une sonde de chaque côté de a.",

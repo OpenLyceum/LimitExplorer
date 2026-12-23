@@ -67,6 +67,83 @@ describe("infinityCounterexample", () => {
     expect(infinityCounterexample("sqrtRatio", "minus", -1, 0.5, 2, 10)).toBeNull();
   });
 
+  it("gives the same verdict for N = 0 on every window", () => {
+    for (const window of [10, 100, 1000, 1e4]) {
+      for (const [example, direction, target] of [
+        ["rational", "plus", 2],
+        ["decaying", "plus", 0],
+        ["sqrtRatio", "plus", 1],
+        ["exponential", "minus", 0],
+        ["reciprocal", "plus", 0],
+        ["arctan", "plus", 1.55],
+      ] as const) {
+        const x = infinityCounterexample(example, direction, target, 0.3, 0, window);
+        expect(x, `${example} on ${window}`).not.toBeNull();
+        expect(Math.abs(infinityEntry(example).f(x ?? 0) - target)).toBeGreaterThan(0.3);
+      }
+    }
+  });
+
+  it("agrees with the exact answer when f only fails just past N", () => {
+    // Each f is monotone beyond N, so its values fill the open interval between f(N) and the limit:
+    // the band holds exactly when both ends are within ε of L.
+    for (const [example, limit] of [
+      ["rational", 2],
+      ["sqrtRatio", 1],
+      ["arctan", Math.PI / 2],
+      ["reciprocal", 0],
+    ] as const) {
+      const { f } = infinityEntry(example);
+      const check = (n: number, epsilon: number, window: number) => {
+        for (const target of [limit, Math.round(limit * 100) / 100 + 0.1]) {
+          const deviation = Math.max(Math.abs(f(n) - target), Math.abs(limit - target));
+          if (Math.abs(deviation - epsilon) > 1e-8) {
+            expect(
+              infinityCounterexample(example, "plus", target, epsilon, n, window) === null,
+              `${example}, L = ${target}, ε = ${epsilon}, N = ${n}, window ${window}`,
+            ).toBe(deviation < epsilon);
+          }
+        }
+      };
+      for (const window of [10, 1000, 1e4]) {
+        for (let i = 0; i < 1000; i++) {
+          check((1 + (i % 40)) / 10, (1 + Math.floor(i / 40)) / 25, window);
+        }
+      }
+    }
+  });
+
+  it("does not fail a band that f only approaches", () => {
+    // 1/√(1 + 1/x²) < 1 always, so |f(x) − 0.95| < 0.05 for every x > 10.
+    expect(infinityCounterexample("sqrtRatio", "plus", 0.95, 0.05, 10, 100)).toBeNull();
+  });
+
+  it("rejects the attained extremes of sin x", () => {
+    for (const direction of ["plus", "minus"] as const) {
+      for (const n of [0, 3, 50, 1e4]) {
+        for (const window of [10, 1000, 1e4]) {
+          for (const [target, epsilon] of [
+            [0, 1],
+            [0.9, 1.9],
+            [-0.1, 1.1],
+          ] as const) {
+            const x = infinityCounterexample("sine", direction, target, epsilon, n, window) ?? 0;
+            expect(Math.abs(x)).toBeGreaterThan(n);
+            expect(Math.sign(x)).toBe(direction === "plus" ? 1 : -1);
+            expect(Math.abs(Math.sin(x) - target)).toBeGreaterThan(epsilon - 1e-9);
+          }
+          expect(infinityCounterexample("sine", direction, 0, 1.02, n, window)).toBeNull();
+        }
+      }
+    }
+  });
+
+  it("finds the next swing of sin x / x that leaves the band", () => {
+    // Peaks beyond N: about 1/x high. The one near 48.7 is the last to reach 0.0205.
+    expect(infinityCounterexample("decaying", "plus", 0, 0.0205, 46, 1e4)).toBeCloseTo(48.67, 1);
+    expect(infinityCounterexample("decaying", "plus", 0, 0.0205, 49, 1e4)).toBeNull();
+  });
+
   it("never settles for oscillation or a divergent end", () => {
     expect(infinityCounterexample("sine", "plus", 0, 0.5, 50, 100)).not.toBeNull();
     expect(infinityCounterexample("cubic", "plus", 0, 1, 50, 100)).not.toBeNull();
@@ -91,15 +168,30 @@ describe("InfinityModel", () => {
     model.dispose();
   });
 
+  it("keeps N, and so the verdict, when the window changes", () => {
+    const model = new InfinityModel();
+    model.showBand.value = true;
+    model.epsilon.value = 0.02;
+    for (const extent of [1, 2, 4, 1.5]) {
+      model.extent.value = extent;
+      expect(model.n).toBe(3);
+      expect(model.witness).not.toBeNull();
+    }
+    model.dispose();
+  });
+
   it("places the probe and N toward the chosen end", () => {
     const model = new InfinityModel();
     model.extent.value = 2;
     model.probe.value = 0.5;
-    model.threshold.value = 0.3;
+    model.setThreshold(30);
     expect(model.probeX).toBeCloseTo(50);
     expect(model.n).toBeCloseTo(30);
     model.direction.value = "minus";
     expect(model.probeX).toBeCloseTo(-50);
+    expect(model.n).toBeCloseTo(-30);
+    model.setThreshold(500);
+    expect(model.n).toBeCloseTo(-100);
     model.reset();
     expect(model.direction.value).toBe("plus");
     model.dispose();

@@ -68,7 +68,8 @@
     "table": "Values far out",
     "showBand": "Test an ε–N band",
     "thresholdHandle": "Band start N handle",
-    "bandNote": "The band claims |f(x) − L| < ε for every x beyond N.",
+    "bandNotePlus": "The band claims |f(x) − L| < ε for every x > N, with N = {{n}}.",
+    "bandNoteMinus": "The band claims |f(x) − L| < ε for every x < N, with N = {{n}}.",
     "pass": "No x beyond N leaves the ε-band (checked out to |x| = 10⁸).",
     "fail": "Counterexample beyond N",
     "failBeyond": "Counterexample past the window edge",
@@ -79,6 +80,14 @@
     "finite": "A number"
   },
   "a11y": {
+    "common": {
+      "formula": {
+        "squared": "squared",
+        "cubed": "cubed",
+        "power": "to the power {{exponent}}"
+      },
+      "tableShown": "The table of values is now shown."
+    },
     "approach": {
       "screenSummary": {
         "playArea": "Graph of f near a, with a probe on each side of a.",

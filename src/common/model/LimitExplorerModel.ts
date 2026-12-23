@@ -1,7 +1,7 @@
 import { NumberProperty, Property } from "scenerystack/axon";
 import { dotRandom, roundSymmetric } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
-import { GEOMETRIC_SAMPLES, LINEAR_SAMPLES } from "../../LimitExplorerConstants.js";
+import { GEOMETRIC_SAMPLES, LINEAR_SAMPLES, TIE_TOLERANCE } from "../../LimitExplorerConstants.js";
 import { Prediction } from "./Prediction.js";
 
 export const examples = [
@@ -150,6 +150,20 @@ export function entryFor(example: Example, piece: Piece = defaultPiece): LimitEn
   };
 }
 
+/**
+ * The example whose name describes this function's behaviour at a: itself, or for the
+ * student's function whichever of continuous, removable and jump it currently is.
+ */
+export function classify(entry: LimitEntry): Exclude<Example, "custom"> {
+  if (entry.id !== "custom") {
+    return entry.id;
+  }
+  if (entry.left !== entry.right) {
+    return "jump";
+  }
+  return entry.f(entry.a) === entry.left ? "continuous" : "removable";
+}
+
 /** f at x for an example, or null where it is undefined.
  *
  * @internal Exported for unit tests; not part of the application API.
@@ -174,8 +188,7 @@ function customCounterexample(piece: Piece, limit: number, epsilon: number, delt
     const g0 = base;
     const g1 = base + side * delta;
     const [extreme, end] = Math.abs(g1) >= Math.abs(g0) ? [g1, 1] : [g0, 0];
-    const roundoff = 2 * Number.EPSILON * Math.max(Math.abs(extreme), epsilon, 1);
-    if (Math.abs(extreme) - epsilon <= roundoff) {
+    if (Math.abs(extreme) - epsilon <= TIE_TOLERANCE) {
       continue;
     }
     // g(t) = g0 + (g1 − g0) t on t ∈ (0, 1); find where it crosses ±ε toward the extreme.
@@ -189,7 +202,7 @@ function customCounterexample(piece: Piece, limit: number, epsilon: number, delt
 /** sin(1/x) reaches ±1 at points as close to 0 as we like: return one inside the band on the far side from L. */
 function oscillationCounterexample(limit: number, epsilon: number, delta: number): number | null {
   const extreme = limit > 0 ? -1 : 1;
-  if (Math.abs(extreme - limit) < epsilon) {
+  if (Math.abs(extreme - limit) < epsilon - TIE_TOLERANCE) {
     return null;
   }
   const turns = Math.ceil(1 / (2 * Math.PI * delta));
@@ -227,8 +240,9 @@ export function counterexample(
     ...Array.from({ length: LINEAR_SAMPLES - 1 }, (_, i) => (delta * (LINEAR_SAMPLES - 1 - i)) / LINEAR_SAMPLES),
     ...Array.from({ length: GEOMETRIC_SAMPLES }, (_, i) => delta * 10 ** (-(i + 1) / 20)),
   ];
-  const low = limit - epsilon;
-  const high = limit + epsilon;
+  // ⌊x⌋ takes its extreme values, so a tie with ε is a failure. The others only come
+  // arbitrarily close to theirs on the open band, so a tie is rounding, not a failure.
+  const failing = epsilon + (example === "jump" ? -TIE_TOLERANCE : TIE_TOLERANCE);
   for (const h of distances) {
     for (const side of [-1, 1]) {
       const x = a + side * h;
@@ -237,7 +251,7 @@ export function counterexample(
         continue;
       }
       const y = f(x);
-      if (y !== null && (y <= low || y >= high)) {
+      if (y !== null && Math.abs(y - limit) >= failing) {
         return x;
       }
     }
@@ -285,7 +299,8 @@ export class LimitExplorerModel implements TModel {
   public readonly verdict = new Property<Verdict | null>(null);
   /** The student's prediction of what kind of limit this is; the table of values stays hidden until it is made. */
   public readonly prediction: Prediction<LimitKind>;
-  private settingUp = false;
+  /** True while newChallenge() is changing the function, L, ε and δ. */
+  public settingUp = false;
 
   public readonly mode: "approach" | "epsilon-delta";
 

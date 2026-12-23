@@ -1,11 +1,13 @@
 import { BooleanProperty, NumberProperty, StringUnionProperty } from "scenerystack/axon";
-import { Range } from "scenerystack/dot";
+import { Range, toFixedNumber } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
 import { Prediction } from "../../common/model/Prediction.js";
 import {
   BEYOND_WINDOW_LIMIT,
   INFINITY_GEOMETRIC_SAMPLES,
   INFINITY_LINEAR_SAMPLES,
+  INFINITY_NEAR_SAMPLES,
+  TIE_TOLERANCE,
 } from "../../LimitExplorerConstants.js";
 
 export const infinityExamples = [
@@ -34,7 +36,8 @@ type End = { readonly kind: InfinityKind; readonly limit: number };
 /**
  * One function studied far from the origin. `plus` and `minus` describe x → +∞ and x → −∞.
  * `envelope`, for an oscillating function, bounds it at x, so the view can shade swings too
- * fast to draw on a wide window.
+ * fast to draw on a wide window. `extrema` lists the distances |x| > n of its next peak and
+ * trough, where an oscillating function strays farthest from any L.
  */
 export type InfinityEntry = {
   readonly id: InfinityExample;
@@ -43,12 +46,28 @@ export type InfinityEntry = {
   readonly plus: End;
   readonly minus: End;
   readonly envelope?: (x: number) => readonly [number, number];
+  readonly extrema?: (n: number) => readonly number[];
 };
 
 const finite = (limit: number): End => ({ kind: "finite", limit });
 const up: End = { kind: "plusInfinity", limit: Number.POSITIVE_INFINITY };
 const down: End = { kind: "minusInfinity", limit: Number.NEGATIVE_INFINITY };
 const swinging: End = { kind: "oscillates", limit: Number.NaN };
+
+/** Distances π/2 + kπ > n of the next two extremes of sin x: one peak and one trough. */
+function sineExtrema(n: number): number[] {
+  const k = Math.max(0, Math.floor(n / Math.PI - 0.5) + 1);
+  return [k, k + 1].map((turns) => Math.PI / 2 + turns * Math.PI);
+}
+
+/**
+ * The next extremes of sin x / x, where tan x = x: just inside those of sin x. The series is
+ * accurate to 1e-3 at the first one and better farther out. One extra covers a shift past n.
+ */
+function decayingExtrema(n: number): number[] {
+  const [first = 0, second = 0] = sineExtrema(n);
+  return [first, second, second + Math.PI].map((q) => q - 1 / q - 2 / (3 * q ** 3));
+}
 
 const library: Readonly<Record<InfinityExample, InfinityEntry>> = {
   rational: {
@@ -87,6 +106,7 @@ const library: Readonly<Record<InfinityExample, InfinityEntry>> = {
     plus: finite(0),
     minus: finite(0),
     envelope: (x) => [-1 / Math.abs(x), 1 / Math.abs(x)],
+    extrema: decayingExtrema,
   },
   exponential: {
     id: "exponential",
@@ -116,6 +136,7 @@ const library: Readonly<Record<InfinityExample, InfinityEntry>> = {
     plus: swinging,
     minus: swinging,
     envelope: () => [-1, 1],
+    extrema: sineExtrema,
   },
 };
 
@@ -133,8 +154,10 @@ export function endOf(entry: InfinityEntry, direction: Direction): End {
 
 /**
  * An x beyond N (toward the chosen infinity) where |f(x) − L| ≥ ε, or null if none turns up.
- * Inside the window the search is even; beyond it, geometric out to BEYOND_WINDOW_LIMIT, so a
- * band that only looks right on this window is still caught. The nearest witness is returned.
+ * The search is even across the window, then geometric back toward N, so that the verdict does
+ * not depend on how wide the window is; then come the next extremes of an oscillation; and last
+ * geometric steps out to BEYOND_WINDOW_LIMIT, for a band that only looks right on this window.
+ * The first witness in that order is returned, which favors one visibly beyond N.
  * @internal Exported for unit tests (`tests/infinity.test.ts`); not part of the application API.
  */
 export function infinityCounterexample(
@@ -145,23 +168,30 @@ export function infinityCounterexample(
   n: number,
   window: number,
 ): number | null {
-  const { f } = library[example];
+  const { f, extrema } = library[example];
   const sign = direction === "plus" ? 1 : -1;
   const start = Math.max(n, 0);
   const inside = Array.from(
     { length: INFINITY_LINEAR_SAMPLES },
     (_, i) => start + ((window - start) * (i + 1)) / INFINITY_LINEAR_SAMPLES,
   );
+  const near = Array.from(
+    { length: INFINITY_NEAR_SAMPLES },
+    (_, i) => start + (window / INFINITY_LINEAR_SAMPLES) * 10 ** (-i / 20),
+  );
   const from = Math.max(start, window);
   const ratio = (BEYOND_WINDOW_LIMIT / Math.max(from, 1)) ** (1 / INFINITY_GEOMETRIC_SAMPLES);
   const beyond = Array.from({ length: INFINITY_GEOMETRIC_SAMPLES }, (_, i) => Math.max(from, 1) * ratio ** (i + 1));
-  for (const distance of [...inside, ...beyond]) {
+  // sin x takes the values ±1, so a tie with ε is a failure. The other functions with a limit
+  // only come arbitrarily close to their bounds, so a tie is rounding, not a failure.
+  const failing = epsilon + (example === "sine" ? -TIE_TOLERANCE : TIE_TOLERANCE);
+  for (const distance of [...inside, ...near, ...(extrema?.(start) ?? []), ...beyond]) {
     if (distance <= start) {
       continue;
     }
     const x = sign * distance;
     const y = f(x);
-    if (!Number.isFinite(y) || Math.abs(y - target) >= epsilon) {
+    if (!Number.isFinite(y) || Math.abs(y - target) >= failing) {
       return x;
     }
   }
@@ -179,8 +209,11 @@ export class InfinityModel implements TModel {
   public readonly showBand = new BooleanProperty(false);
   public readonly target = new NumberProperty(2, { range: new Range(-3, 3) });
   public readonly epsilon = new NumberProperty(0.3, { range: new Range(0.02, 1) });
-  /** N as a fraction of the window: the band claims |f(x) − L| < ε for every x beyond it. */
-  public readonly threshold = new NumberProperty(0.3, { range: new Range(0, 1) });
+  /**
+   * The distance |N| from 0 toward the chosen infinity: the band claims |f(x) − L| < ε for
+   * every x beyond it. In x units, so widening the window does not change the claim.
+   */
+  public readonly threshold = new NumberProperty(3, { range: new Range(0, 1e4) });
   /** The student's prediction; the far-out table stays hidden until it is made. A new function or end asks again. */
   public readonly prediction = new Prediction<InfinityKind>(() => this.end.kind, [this.example, this.direction]);
 
@@ -218,9 +251,19 @@ export class InfinityModel implements TModel {
     return this.sign * this.probe.value * this.window;
   }
 
-  /** N in x units (a distance from 0 toward the chosen infinity). */
+  /** N as an x value: negative toward −∞. */
   public get n(): number {
-    return this.threshold.value * this.window;
+    return this.sign * this.threshold.value;
+  }
+
+  /** The step for moving N by hand: 0.1 on a window of 10, up to 100 on a window of 10⁴. */
+  public get thresholdStep(): number {
+    return 10 ** (Math.floor(this.extent.value) - 2);
+  }
+
+  /** Moves N to a distance from 0, kept on the visible window. */
+  public setThreshold(distance: number): void {
+    this.threshold.value = toFixedNumber(Math.max(0, Math.min(this.window, distance)), 4);
   }
 
   public get witness(): number | null {
@@ -229,7 +272,7 @@ export class InfinityModel implements TModel {
       this.direction.value,
       this.target.value,
       this.epsilon.value,
-      this.n,
+      this.threshold.value,
       this.window,
     );
   }

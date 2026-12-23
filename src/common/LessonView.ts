@@ -18,10 +18,11 @@ import {
   type ReadOnlyProperty,
   type TReadOnlyProperty,
 } from "scenerystack/axon";
-import { Bounds2, Dimension2, Range, roundSymmetric, Vector2 } from "scenerystack/dot";
+import { Bounds2, Dimension2, Range, roundSymmetric, toFixedNumber, Vector2 } from "scenerystack/dot";
 import { localeProperty } from "scenerystack/joist";
 import { Shape } from "scenerystack/kite";
 import {
+  AlignBox,
   Circle,
   DragListener,
   HBox,
@@ -37,6 +38,7 @@ import {
 import { ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView } from "scenerystack/sim";
 import {
+  ArrowButton,
   Checkbox,
   ComboBox,
   HSlider,
@@ -66,7 +68,11 @@ export function computed(properties: readonly TReadOnlyProperty<unknown>[], calc
 
 /** @public */
 export function format(value: number, digits = 2): string {
-  return new Intl.NumberFormat(localeProperty.value, { maximumFractionDigits: digits }).format(value);
+  // "negative" drops the sign of −0 and of a value that rounds to 0.
+  return new Intl.NumberFormat(localeProperty.value, {
+    maximumFractionDigits: digits,
+    signDisplay: "negative",
+  }).format(value);
 }
 
 /** @public */
@@ -253,7 +259,26 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   return ticks;
 }
 
-/** @public */
+/** The multiple of `step` nearest to x, free of the rounding error of `n * step` (0.15000000000000002). */
+function snapToStep(x: number, step: number): number {
+  return toFixedNumber(roundSymmetric(x / step) * step, 10);
+}
+
+/** Room for a slider caption that has step buttons beside it. */
+const STEPPED_CAPTION_WIDTH = 205;
+
+type SliderOptions = {
+  /** Change per arrow-key press, when `step` alone would take too many presses. Shift always moves by `step`. */
+  arrowStep?: number;
+  /** Adds small buttons beside the caption that move the value by one `step`, for mouse and touch. */
+  stepButtons?: boolean;
+};
+
+/**
+ * A captioned slider. Values land on multiples of `step`, whether dragged or moved by any key.
+ *
+ * @public
+ */
 export function slider(
   label: ReadOnlyProperty<string>,
   value: NumberProperty,
@@ -264,7 +289,16 @@ export function slider(
   step?: number,
   enabledRangeProperty?: TReadOnlyProperty<Range>,
   accessibleHelpText?: TReadOnlyProperty<string>,
+  options: SliderOptions = {},
 ): VBox {
+  const constrain = (x: number) => {
+    const enabledRange = enabledRangeProperty?.value;
+    if (!step || (enabledRange && (x === enabledRange.min || x === enabledRange.max))) {
+      return x;
+    }
+    const snapped = snapToStep(x, step);
+    return enabledRange ? enabledRange.constrainValue(snapped) : snapped;
+  };
   const caption = computed([label, value], () => `${label.value}  ${format(display(value.value), digits)}`);
   const control = new HSlider(value, new Range(min, max), {
     accessibleName: label,
@@ -278,21 +312,47 @@ export function slider(
     thumbTouchAreaYDilation: 7,
     ...(step
       ? {
-          constrainValue: (x: number) => {
-            const enabledRange = enabledRangeProperty?.value;
-            if (enabledRange && (x === enabledRange.min || x === enabledRange.max)) {
-              return x;
-            }
-            const snapped = roundSymmetric(x / step) * step;
-            return enabledRange ? enabledRange.constrainValue(snapped) : snapped;
-          },
-          keyboardStep: step,
+          constrainValue: constrain,
+          // Shift+arrow skips constrainValue, so the grid is applied to every key here too.
+          pdomMapValue: constrain,
+          keyboardStep: options.arrowStep ?? step,
+          shiftKeyboardStep: step,
+          pageKeyboardStep: Math.max(options.arrowStep ?? step, snapToStep((max - min) / 10, step)),
         }
       : {}),
   });
-  const captionText = text(caption, 15, 285, true);
-  const box = column(captionText, control);
-  box.addDisposable(control, captionText, caption);
+  const captionText = text(caption, 15, options.stepButtons ? STEPPED_CAPTION_WIDTH : 285, true);
+  if (!(step && options.stepButtons)) {
+    const box = column(captionText, control);
+    box.addDisposable(control, captionText, caption);
+    return box;
+  }
+  const nudge = (direction: "left" | "right") =>
+    new ArrowButton(
+      direction,
+      () => {
+        const range = enabledRangeProperty?.value ?? new Range(min, max);
+        value.value = range.constrainValue(constrain(value.value + (direction === "left" ? -step : step)));
+      },
+      {
+        ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
+        arrowFill: LIGHT_SURFACE_TEXT_FILL,
+        stroke: Colors.panelBorderColorProperty,
+        arrowHeight: 11,
+        yMargin: 4,
+        touchAreaXDilation: 3,
+        // Pointer only: Shift+arrow on the slider makes the same step from the keyboard.
+        tagName: null,
+      },
+    );
+  const [less, more] = [nudge("left"), nudge("right")];
+  // A fixed caption width keeps the buttons still under the pointer as the value's length changes.
+  const captionBox = new AlignBox(captionText, {
+    alignBounds: new Bounds2(0, 0, STEPPED_CAPTION_WIDTH, captionText.height),
+    xAlign: "left",
+  });
+  const box = column(row(captionBox, less, more), control);
+  box.addDisposable(control, captionBox, captionText, caption, less, more);
   return box;
 }
 
@@ -519,7 +579,8 @@ export class Plot extends Node {
     );
   }
 
-  public onDrag(callback: (x: number, y: number, start: boolean) => void): void {
+  /** Click or drag anywhere on the plot. `end` runs when the pointer is released. */
+  public onDrag(callback: (x: number, y: number, start: boolean) => void, end?: () => void): void {
     const input = new Rectangle(0, 0, this.widthInPixels, this.heightInPixels, {
       fill: "transparent",
       cursor: "ew-resize",
@@ -534,6 +595,7 @@ export class Plot extends Node {
       new DragListener({
         start: (event) => update(event.pointer.point, true),
         drag: (event) => update(event.pointer.point, false),
+        end: () => end?.(),
       }),
     );
     this.insertChild(this.indexOfChild(this.handles), input);
@@ -546,6 +608,7 @@ type HandleOptions = {
   cursor?: string;
   start?: () => void;
   drag: (x: number, y: number) => void;
+  // Runs when a pointer drag ends and when the arrow keys are released.
   end?: () => void;
   // For a quantity with no slider: the handle joins the tab order and the arrow
   // keys move it by whole steps (Shift for quarter steps), passed as (dx, dy).
@@ -639,6 +702,7 @@ class PlotHandle extends Node {
         shiftDragDelta: 0.25,
         keyboardDragDirection: keyboard.direction ?? "both",
         drag: (_event, listener) => keyboard.step(listener.modelDelta.x, -listener.modelDelta.y),
+        end: () => options.end?.(),
       });
       this.addInputListener(this.keyboardListener);
     }

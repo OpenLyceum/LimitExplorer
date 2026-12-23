@@ -23,6 +23,7 @@ How the code is organised and why. The functions, ranges and defaults are in [mo
 - **One test, two uses.** `largestDelta` bisects on `counterexample(...) === null`, so the challenge answer and the live check cannot disagree. The challenge redraws until \(\delta^* \le 0.98\) so the answer is reachable on the δ slider.
 - **Setting up a challenge does not cancel it.** The model clears the challenge when the function, \(L\), \(\varepsilon\) or the piece change; `newChallenge` sets those itself, guarded by `settingUp`.
 - **ε–N looks past the window.** A band can look right on screen and fail far out (e.g. a slow approach); the geometric samples to \(10^8\) catch that, and the view says whether the failure is inside or beyond the window.
+- **N belongs to the claim, not to the view.** The model stores \(|N|\) in \(x\) units, so the window slider never changes the verdict. When the window is narrower than \(N\), the handle waits, faded, at the edge.
 - **The graph is not gated.** Only the tables hide behind `GatedNode`; moving probes and zooming is how students gather evidence for the prediction.
 - **The gate is switched off in the view, not in the shared files.** With the `predictFirst` preference off, `LimitExplorerView` and `InfinityScreenView` pass `revealed OR NOT predictFirst` to `GatedNode`, so `Prediction.ts` and `GatedNode.ts` stay identical to the other math sims.
 
@@ -47,16 +48,17 @@ Example: `?approachFunction=oscillation&predictFirst=false`.
 
 | Screen | Pointer | Keyboard |
 |---|---|---|
-| Approach | drag on the plot moves the nearer probe; drag the probes; `custom` handles | probe handles (0.02, Shift 0.005); `custom` handles up/down (0.2, Shift 0.05); prediction buttons |
-| Epsilon–Delta | drag the \(L\), \(\varepsilon\), \(\delta\) band handles (pointer only); `custom` handles | \(L\), \(\varepsilon\), \(\delta\) sliders own the keyboard path; challenge buttons announce the prompt and verdict |
-| At Infinity | drag on the plot or the probe; with the band, the \(N\), \(L\), \(\varepsilon\) handles | probe and \(N\) handles (0.01 of the window, Shift 0.0025); \(L\), \(\varepsilon\) sliders; prediction buttons |
+| Approach | drag on the plot moves the probe on the side where the drag starts, and stops it at \(a\); drag the probes; `custom` handles | probe handles (0.02, Shift 0.005); `custom` handles up/down (0.2, Shift 0.05); prediction buttons |
+| Epsilon–Delta | drag the \(L\), \(\varepsilon\), \(\delta\) band handles (pointer only); arrow buttons for small δ steps; `custom` handles | \(L\), \(\varepsilon\), \(\delta\) sliders own the keyboard path; challenge buttons announce the prompt and verdict |
+| At Infinity | drag on the plot or the probe; with the band, the \(N\), \(L\), \(\varepsilon\) handles | probe and \(N\) handles (about 0.01 of the window, Shift a quarter); \(L\), \(\varepsilon\) sliders; prediction buttons |
 
-The tables of values are real PDOM tables (`<table>`, `<th scope="col">`), hidden with the rest of the evidence by `GatedNode` until the prediction is made. Prediction feedback goes into the screen description.
+The tables of values are real PDOM tables (`<table>`, `<th scope="col">`), hidden with the rest of the evidence by `GatedNode` until the prediction is made. Prediction feedback, the probe's readout when a move ends, and the band verdict when it changes are announced (`createAnnouncer` in `limitText.ts`) and are also in the screen description. `spokenFormula` words exponents ("x squared") for option names and descriptions.
 
 ## Testing
 
-- `tests/limits.test.ts`: one-sided limits against the library; which limits exist; witnesses exclude \(a\) and the band ends; the attained extremes of \(\sin(1/x)\) and the jump; the squeeze; exact `custom` witnesses; snapping and bounds of the custom parts; `largestDelta` and the challenge verdicts; the prediction and re-arming; probe placement.
-- `tests/infinity.test.ts`: every finite end numerically; envelopes; ε–N witnesses (none once \(N\) is large enough, one when too small, one beyond the window, toward \(-\infty\), always for oscillating or divergent ends); prediction grading and re-arming; probe and \(N\) placement.
+- `tests/limits.test.ts`: one-sided limits against the library; which limits exist; witnesses exclude \(a\) and the band ends; the attained extremes of \(\sin(1/x)\) and the jump; the squeeze; exact `custom` witnesses; snapping and bounds of the custom parts; `largestDelta` and the challenge verdicts; exact ties; the prediction and re-arming; probe placement.
+- `tests/infinity.test.ts`: every finite end numerically; envelopes; ε–N witnesses (none once \(N\) is large enough, one when too small, one beyond the window, toward \(-\infty\), always for oscillating or divergent ends, the same on every window, and in agreement with the exact answer for the monotone functions); prediction grading and re-arming; probe and \(N\) placement.
 - `tests/prediction.test.ts`: the shared `Prediction`.
 - `tests/preferences.test.ts`: the `approachFunction` preset survives reset; `predictFirst` defaults on, and turning it off shows the Approach and At Infinity tables live.
-- `tests/browser/keyboard-drag.spec.ts`: keyboard probes, prediction feedback in the description, the ε–δ sliders, the At Infinity prediction and ε–N band.
+- `tests/text.test.ts`: number formatting by locale, spoken formulas, slider key steps.
+- `tests/browser/keyboard-drag.spec.ts`: keyboard probes, dragging a probe past \(a\), announcements, prediction feedback in the description, the ε–δ sliders and δ step buttons, the At Infinity prediction and ε–N band.

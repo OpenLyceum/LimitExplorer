@@ -20,6 +20,7 @@ import {
   slider,
   text,
 } from "../../common/LessonView.js";
+import { createAnnouncer, finiteValue, scientific, spokenFormula } from "../../common/limitText.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import Colors from "../../LimitExplorerColors.js";
 import type { LimitExplorerPreferencesModel } from "../../preferences/LimitExplorerPreferencesModel.js";
@@ -37,7 +38,7 @@ import {
 const TABLE_POWERS = [1, 2, 3, 4, 5, 6] as const;
 // How far the window shows the other side of the origin, as a fraction of its reach.
 const BACK_MARGIN = 0.08;
-// Arrow keys move the probe and N by this fraction of the window (Shift: a quarter).
+// Arrow keys move the probe by this fraction of the window (Shift: a quarter).
 const KEY_FRACTION = 0.01;
 // Below this many pixels per unit, sin x is shaded as a band instead of drawn.
 const RESOLVABLE_PIXELS_PER_UNIT = 4;
@@ -52,12 +53,13 @@ const Y_CAP = 1e12;
 function value(y: number): string {
   // An overflow is a huge number, not ∞: e^1000 is finite, just past what a double holds.
   if (y === Number.POSITIVE_INFINITY || y === Number.NEGATIVE_INFINITY) {
-    return y < 0 ? "< −1.8e+308" : "> 1.8e+308";
+    const largest = scientific(Number.MAX_VALUE, 1);
+    return y < 0 ? `< −${largest}` : `> ${largest}`;
   }
   if (!Number.isFinite(y)) {
     return "—";
   }
-  return Math.abs(y) >= 1e6 || (y !== 0 && Math.abs(y) < 1e-4) ? y.toExponential(3) : format(y, 6);
+  return finiteValue(y);
 }
 
 /** Enough decimals to tell neighboring ticks `step` apart. */
@@ -116,21 +118,30 @@ export class InfinityScreenView extends LessonView {
       const answer = StringUtils.fillIn(strings[`${end.kind}AnswerStringProperty`].value, { value: limit });
       return `${judged === "right" ? lesson.predictRightStringProperty.value : lesson.predictWrongStringProperty.value} ${answer}`;
     });
-    const plainLabel = () => model.entry.label.replace(/<sup>(.*?)<\/sup>/g, "^$1");
+    const common = manager.getCommonA11yStrings();
+    const formulaWords = Object.values(common.formula);
     super({
       title: manager.getScreenNames().infinityStringProperty,
       hint: summary.interactionHintStringProperty,
       playDescription: summary.playAreaStringProperty,
       controlDescription: summary.controlAreaStringProperty,
       details: computed(
-        [...dependencies, probeLine, verdict, feedback, strings.plusStringProperty, strings.minusStringProperty],
+        [
+          ...dependencies,
+          ...formulaWords,
+          probeLine,
+          verdict,
+          feedback,
+          strings.plusStringProperty,
+          strings.minusStringProperty,
+        ],
         () =>
           [
-            plainLabel(),
+            spokenFormula(model.entry.label),
             strings[`${model.direction.value}StringProperty`].value,
             probeLine.value,
             model.showBand.value
-              ? `L = ${format(model.target.value)}, ε = ${format(model.epsilon.value)}, N = ${format(model.n)}. ${verdict.value}`
+              ? `L = ${format(model.target.value)}, ε = ${format(model.epsilon.value)}, N = ${value(model.n)}. ${verdict.value}`
               : "",
             feedback.value,
           ]
@@ -144,7 +155,7 @@ export class InfinityScreenView extends LessonView {
     const choices: Choice<InfinityExample>[] = infinityExamples.map((example) => ({
       value: example,
       label: infinityEntry(example).label,
-      name: infinityEntry(example).label.replace(/<sup>(.*?)<\/sup>/g, " to the $1"),
+      name: computed(formulaWords, () => spokenFormula(infinityEntry(example).label)),
     }));
     const functionBox = comboBox(
       model.example,
@@ -181,9 +192,11 @@ export class InfinityScreenView extends LessonView {
       3,
       2,
       undefined,
-      0.05,
+      // Fine enough to put L within the smallest ε of π/2, the limit of arctan x.
+      0.01,
       undefined,
       infinityA11y.helpText.targetStringProperty,
+      { arrowStep: 0.05 },
     );
     const epsilonSlider = slider(
       lesson.epsilonStringProperty,
@@ -200,27 +213,49 @@ export class InfinityScreenView extends LessonView {
       targetSlider.visible = shown;
       epsilonSlider.visible = shown;
     });
+    const tableShownProperty = DerivedProperty.or([
+      model.prediction.revealedProperty,
+      DerivedProperty.not(preferences.predictFirstProperty),
+    ]);
+    const announceVerdict = createAnnouncer(this);
+    const announceMove = createAnnouncer(this);
     const controls = column(
       functionBox,
       directionButtons,
       windowSlider,
-      new GatedNode(
-        this.valueTable(model),
-        DerivedProperty.or([model.prediction.revealedProperty, DerivedProperty.not(preferences.predictFirstProperty)]),
-        lesson.gateTableStringProperty,
-      ),
+      new GatedNode(this.valueTable(model), tableShownProperty, lesson.gateTableStringProperty),
       checkbox(model.showBand, strings.showBandStringProperty, 280, infinityA11y.helpText.showBandStringProperty),
       targetSlider,
       epsilonSlider,
     );
     const predictionButtons = infinityKinds.map((kind) =>
-      button(kind === "finite" ? strings.finiteStringProperty : lesson[`${kind}StringProperty`], () =>
-        model.prediction.commit(kind),
-      ),
+      button(kind === "finite" ? strings.finiteStringProperty : lesson[`${kind}StringProperty`], () => {
+        const alreadyShown = tableShownProperty.value;
+        model.prediction.commit(kind);
+        announceVerdict(alreadyShown ? feedback.value : `${feedback.value} ${common.tableShownStringProperty.value}`);
+      }),
     );
-    const bandNote = computed([model.showBand, strings.bandNoteStringProperty], () =>
-      model.showBand.value ? strings.bandNoteStringProperty.value : "",
+    const bandNote = computed(
+      [
+        model.showBand,
+        model.direction,
+        model.threshold,
+        strings.bandNotePlusStringProperty,
+        strings.bandNoteMinusStringProperty,
+      ],
+      () => {
+        if (!model.showBand.value) {
+          return "";
+        }
+        const note = model.sign > 0 ? strings.bandNotePlusStringProperty : strings.bandNoteMinusStringProperty;
+        return StringUtils.fillIn(note.value, { n: value(model.n) });
+      },
     );
+    // Spoken when the band appears, and whenever it starts or stops working.
+    const holdsProperty = new DerivedProperty([...dependencies], () =>
+      model.showBand.value ? model.witness === null : null,
+    );
+    holdsProperty.lazyLink(() => announceVerdict(verdict.value));
     const notes = column(
       row(text(lesson.predictionStringProperty, 14, 110, true), ...predictionButtons),
       richText(feedback, 14, this.notesWidth, true, true),
@@ -231,17 +266,19 @@ export class InfinityScreenView extends LessonView {
     this.finish(controls, notes, () => model.reset());
 
     const plot = this.plot;
-    // Distance from the origin toward the chosen infinity, as a fraction of the window.
-    const outward = (x: number) => (model.sign * plot.modelX(x)) / model.window;
+    // Distance from the origin toward the chosen infinity.
+    const outward = (x: number) => model.sign * plot.modelX(x);
+    const announceProbe = () => announceMove(probeLine.value);
     plot.onDrag((x) => {
       model.probe.value = clamp((model.sign * x) / model.window, 0.01, 1);
-    });
+    }, announceProbe);
     const probeHandle = plot.handle({
       fill: Colors.tertiaryColorProperty,
       cursor: "ew-resize",
       drag: (x) => {
-        model.probe.value = clamp(outward(x), 0.01, 1);
+        model.probe.value = clamp(outward(x) / model.window, 0.01, 1);
       },
+      end: announceProbe,
       keyboard: {
         name: strings.probeHandleStringProperty,
         helpText: infinityA11y.helpText.probeStringProperty,
@@ -252,27 +289,29 @@ export class InfinityScreenView extends LessonView {
       },
       readout: () => `x = ${value(model.probeX)},  f(x) = ${value(f(model.probeX))}`,
     });
+    const thresholdReadout = () => `N = ${value(model.n)}`;
     const thresholdHandle = plot.handle({
       fill: Colors.secondaryColorProperty,
       cursor: "ew-resize",
       drag: (x) => {
-        model.threshold.value = clamp(roundSymmetric(outward(x) * 100) / 100, 0, 1);
+        model.setThreshold(roundSymmetric(outward(x) / model.thresholdStep) * model.thresholdStep);
       },
+      end: () => announceMove(thresholdReadout()),
       keyboard: {
         name: strings.thresholdHandleStringProperty,
         helpText: infinityA11y.helpText.thresholdStringProperty,
         direction: "leftRight",
         step: (dx) => {
-          model.threshold.value = clamp(toFixedNumber(model.threshold.value + model.sign * dx * KEY_FRACTION, 4), 0, 1);
+          model.setThreshold(model.threshold.value + model.sign * dx * model.thresholdStep);
         },
       },
-      readout: () => `N = ${value(model.n)}`,
+      readout: thresholdReadout,
     });
     // L and ε have sliders, so their grips are pointer-only.
     const targetHandle = plot.handle({
       cursor: "ns-resize",
       drag: (_x, y) => {
-        model.target.value = clamp(roundSymmetric(plot.modelY(y) * 20) / 20, -3, 3);
+        model.target.value = clamp(roundSymmetric(plot.modelY(y) * 100) / 100, -3, 3);
       },
       readout: () => `L = ${format(model.target.value)}`,
     });
@@ -289,7 +328,13 @@ export class InfinityScreenView extends LessonView {
       probeHandle.place(plot.plotX(x), plot.plotY(clamp(f(x), low, high)));
       const band = model.showBand.value;
       const edge = model.sign * 0.85 * model.window;
-      thresholdHandle.place(plot.plotX(model.sign * model.n), plot.plotY(low + 0.08 * (high - low)));
+      // Keep N reachable when the window is narrower than N; moving it brings it back on the graph.
+      const inWindow = model.threshold.value <= model.window;
+      thresholdHandle.opacity = inWindow ? 1 : 0.55;
+      thresholdHandle.place(
+        plot.plotX(inWindow ? model.n : model.sign * model.window),
+        plot.plotY(low + 0.08 * (high - low)),
+      );
       targetHandle.place(plot.plotX(edge), plot.plotY(model.target.value));
       epsilonHandle.place(
         plot.plotX(edge - model.sign * 0.12 * model.window),
@@ -377,8 +422,8 @@ export class InfinityScreenView extends LessonView {
     plot.clear();
 
     if (model.showBand.value) {
-      const start = model.sign * model.n;
       const edge = model.sign > 0 ? xmax : xmin;
+      const start = clamp(model.n, xmin, xmax);
       // Shade only the ε-tube beyond N, so the tick labels below stay readable.
       const [bottom, top] = [model.target.value - model.epsilon.value, model.target.value + model.epsilon.value];
       plot.region(
@@ -390,15 +435,17 @@ export class InfinityScreenView extends LessonView {
         ],
         Colors.positiveFillColorProperty,
       );
-      plot.line(
-        [
-          [start, low],
-          [start, high],
-        ],
-        Colors.secondaryColorProperty,
-        1.5,
-        [5, 4],
-      );
+      if (start === model.n) {
+        plot.line(
+          [
+            [start, low],
+            [start, high],
+          ],
+          Colors.secondaryColorProperty,
+          1.5,
+          [5, 4],
+        );
+      }
       plot.line(
         [
           [xmin, model.target.value],

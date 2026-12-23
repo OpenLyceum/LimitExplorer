@@ -20,7 +20,9 @@ import {
   slider,
   text,
 } from "./LessonView.js";
+import { createAnnouncer, finiteValue, spokenFormula } from "./limitText.js";
 import {
+  classify,
   counterexample,
   type Example,
   entryFor,
@@ -57,7 +59,7 @@ function value(y: number | null, undefinedText: string): string {
   if (y === null || !Number.isFinite(y)) {
     return undefinedText;
   }
-  return Math.abs(y) >= 1e6 || (y !== 0 && Math.abs(y) < 1e-4) ? y.toExponential(3) : format(y, 6);
+  return finiteValue(y);
 }
 
 /** Enough decimals to tell neighboring ticks `step` apart. */
@@ -110,11 +112,8 @@ export class LimitExplorerView extends LessonView {
     const customLine = computed([formula, model.example], () =>
       model.example.value === "custom" ? formula.value : "",
     );
-    const plainFormula = () =>
-      formula.value
-        .replace(/<[^>]+>/g, "")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">");
+    const common = manager.getCommonA11yStrings();
+    const formulaWords = Object.values(common.formula);
     const witness = () =>
       counterexample(
         model.example.value,
@@ -140,7 +139,7 @@ export class LimitExplorerView extends LessonView {
         left: value(entry.left, "?"),
         right: value(entry.right, "?"),
       });
-      const category = strings[`${model.example.value}StringProperty`].value;
+      const category = strings[`${classify(entry)}StringProperty`].value;
       return `${judged === "right" ? strings.predictRightStringProperty.value : strings.predictWrongStringProperty.value} ${category}: ${answer}`;
     });
     const title = approach ? names.approachStringProperty : names.epsilonDeltaStringProperty;
@@ -149,10 +148,10 @@ export class LimitExplorerView extends LessonView {
       hint: summary.interactionHintStringProperty,
       playDescription: summary.playAreaStringProperty,
       controlDescription: summary.controlAreaStringProperty,
-      details: computed([...dependencies, formula, feedback], () =>
+      details: computed([...dependencies, ...formulaWords, formula, feedback], () =>
         approach
-          ? `${plainFormula()}. ${left.value}. ${right.value}. ${point.value}. ${feedback.value}`
-          : `${plainFormula()}. L = ${format(model.target.value)}, ε = ${format(model.epsilon.value)}, δ = ${format(model.delta.value, 3)}. ${verdict.value}`,
+          ? `${spokenFormula(formula.value)}. ${left.value}. ${right.value}. ${point.value}. ${feedback.value}`
+          : `${spokenFormula(formula.value)}. L = ${format(model.target.value)}, ε = ${format(model.epsilon.value)}, δ = ${format(model.delta.value, 3)}. ${verdict.value}`,
       ),
     });
 
@@ -163,9 +162,7 @@ export class LimitExplorerView extends LessonView {
       name:
         example === "custom"
           ? strings.customStringProperty
-          : entryFor(example)
-              .label.replace(/<[^>]+>/g, "")
-              .replace(/ {2,}/g, " "),
+          : computed(formulaWords, () => spokenFormula(entryFor(example).label)),
     }));
     const functionBox = comboBox(
       model.example,
@@ -186,27 +183,32 @@ export class LimitExplorerView extends LessonView {
       undefined,
       approachA11y.helpText.zoomStringProperty,
     );
+    const announceVerdict = createAnnouncer(this);
+    const announceMove = createAnnouncer(this);
     let controls: Node;
     let notes: Node;
     if (approach) {
+      const tableShownProperty = predictFirstProperty
+        ? DerivedProperty.or([model.prediction.revealedProperty, DerivedProperty.not(predictFirstProperty)])
+        : model.prediction.revealedProperty;
       controls = column(
         functionBox,
         richText(customLine, 15, 292),
         zoom,
         text(point, 15, 292, true),
-        new GatedNode(
-          this.valueTable(model),
-          predictFirstProperty
-            ? DerivedProperty.or([model.prediction.revealedProperty, DerivedProperty.not(predictFirstProperty)])
-            : model.prediction.revealedProperty,
-          strings.gateTableStringProperty,
-        ),
+        new GatedNode(this.valueTable(model), tableShownProperty, strings.gateTableStringProperty),
       );
       // Each answer is a button: pressing it commits the prediction and reveals the verdict.
       const predictionButtons = limitKinds.map((kind) =>
         button(
           strings[`${kind}StringProperty`],
-          () => model.prediction.commit(kind),
+          () => {
+            const alreadyShown = tableShownProperty.value;
+            model.prediction.commit(kind);
+            announceVerdict(
+              alreadyShown ? feedback.value : `${feedback.value} ${common.tableShownStringProperty.value}`,
+            );
+          },
           approachA11y.helpText.predictionStringProperty,
         ),
       );
@@ -253,14 +255,18 @@ export class LimitExplorerView extends LessonView {
           0.001,
           undefined,
           epsilonDeltaA11y.helpText.deltaStringProperty,
+          { arrowStep: 0.01, stepButtons: true },
         ),
-        text(
+        richText(
           computed([model.example], () =>
             model.entry.kind === "finite"
               ? strings.trySmallerStringProperty.value
               : strings.challengeStringProperty.value,
           ),
           14,
+          290,
+          false,
+          true,
         ),
         ...LimitExplorerView.challengeControls(model),
       );
@@ -281,31 +287,44 @@ export class LimitExplorerView extends LessonView {
 
     const plot = this.plot;
     const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x));
-    const snap = (x: number, step: number) => roundSymmetric(x / step) * step;
+    // toFixedNumber clears the rounding error of n × step, so L and ε are clean decimals.
+    const snap = (x: number, step: number) => toFixedNumber(roundSymmetric(x / step) * step, 10);
     if (approach) {
-      this.plot.onDrag((x) => {
-        const property = x < model.entry.a ? model.left : model.right;
-        property.value = clamp(Math.abs(x - model.entry.a) / model.span, 0.005, 1);
-      });
+      const outwardOf = (property: typeof model.left) => (property === model.left ? -1 : 1);
+      // Each probe stays on its own side: dragged past a, it stops next to a.
+      const moveTo = (property: typeof model.left, x: number) => {
+        property.value = clamp((outwardOf(property) * (x - model.entry.a)) / model.span, 0.005, 1);
+      };
+      const announceProbe = (property: typeof model.left) =>
+        announceMove(property === model.left ? left.value : right.value);
+      // The probe on the side where the drag starts follows the pointer until it is released.
+      let dragged = model.left;
+      this.plot.onDrag(
+        (x, _y, start) => {
+          if (start) {
+            dragged = x < model.entry.a ? model.left : model.right;
+          }
+          moveTo(dragged, x);
+        },
+        () => announceProbe(dragged),
+      );
       const probe = (
         property: typeof model.left,
         fill: typeof Colors.secondaryColorProperty,
         name: typeof strings.leftProbeHandleStringProperty,
         helpText: typeof approachA11y.helpText.leftProbeStringProperty,
-        outward: -1 | 1,
       ) =>
         plot.handle({
           fill,
           cursor: "ew-resize",
-          drag: (x) => {
-            property.value = clamp(Math.abs(plot.modelX(x) - model.entry.a) / model.span, 0.005, 1);
-          },
+          drag: (x) => moveTo(property, plot.modelX(x)),
+          end: () => announceProbe(property),
           keyboard: {
             name,
             helpText,
             direction: "leftRight",
             step: (dx) => {
-              property.value = clamp(toFixedNumber(property.value + outward * dx * 0.02, 4), 0.005, 1);
+              property.value = clamp(toFixedNumber(property.value + outwardOf(property) * dx * 0.02, 4), 0.005, 1);
             },
           },
           readout: () => probeDetails(property === model.left ? model.leftX : model.rightX),
@@ -317,7 +336,6 @@ export class LimitExplorerView extends LessonView {
             Colors.secondaryColorProperty,
             strings.leftProbeHandleStringProperty,
             approachA11y.helpText.leftProbeStringProperty,
-            -1,
           ),
           () => model.leftX,
         ],
@@ -327,7 +345,6 @@ export class LimitExplorerView extends LessonView {
             Colors.tertiaryColorProperty,
             strings.rightProbeHandleStringProperty,
             approachA11y.helpText.rightProbeStringProperty,
-            1,
           ),
           () => model.rightX,
         ],
@@ -355,6 +372,13 @@ export class LimitExplorerView extends LessonView {
           model.delta.value = clamp(snap(Math.abs(plot.modelX(x) - model.entry.a), 0.001), 0.001, 1);
         },
         readout: () => `δ = ${format(model.delta.value, 3)}`,
+      });
+      // Spoken when the band starts or stops working. A new challenge announces its own prompt.
+      const holdsProperty = new DerivedProperty([...dependencies], () => witness() === null);
+      holdsProperty.lazyLink(() => {
+        if (!model.settingUp) {
+          announceVerdict(verdict.value);
+        }
       });
       this.placeBandHandles = (low, high, horizontal) => {
         const { a } = model.entry;

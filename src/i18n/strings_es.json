@@ -68,7 +68,8 @@
     "table": "Valores lejanos",
     "showBand": "Probar una banda ε–N",
     "thresholdHandle": "Control del inicio N de la banda",
-    "bandNote": "La banda afirma que |f(x) − L| < ε para todo x más allá de N.",
+    "bandNotePlus": "La banda afirma que |f(x) − L| < ε para todo x > N, con N = {{n}}.",
+    "bandNoteMinus": "La banda afirma que |f(x) − L| < ε para todo x < N, con N = {{n}}.",
     "pass": "Ningún x más allá de N sale de la banda ε (comprobado hasta |x| = 10⁸).",
     "fail": "Contraejemplo más allá de N",
     "failBeyond": "Contraejemplo fuera de la ventana",
@@ -79,6 +80,14 @@
     "finite": "Un número"
   },
   "a11y": {
+    "common": {
+      "formula": {
+        "squared": "al cuadrado",
+        "cubed": "al cubo",
+        "power": "elevado a {{exponent}}"
+      },
+      "tableShown": "Ahora se muestra la tabla de valores."
+    },
     "approach": {
       "screenSummary": {
         "playArea": "Gráfica de f cerca de a, con una sonda a cada lado de a.",
